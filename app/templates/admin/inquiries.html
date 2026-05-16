@@ -1,0 +1,87 @@
+{% extends 'base.html' %}
+{% block title %}Inquiries — Admin{% endblock %}
+
+{% block content %}
+<div class="admin-page container">
+  <div class="admin-header">
+    <h1>All Inquiries <span style="color:var(--gold);font-family:var(--font-serif);font-size:1.2rem;">({{ inquiries.total }})</span></h1>
+    <div style="display:flex;gap:1rem;align-items:center;">
+      <a href="{{ url_for('admin.dashboard') }}" class="btn-outline">← Dashboard</a>
+      {% if inquiries.total > 0 %}
+      <form method="POST" action="{{ url_for('admin.clear_all_inquiries') }}"
+            onsubmit="return confirm('Delete ALL {{ inquiries.total }} inquiries? This cannot be undone.')">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+        <button type="submit" class="btn-danger">&#128465; Clear All</button>
+      </form>
+      {% endif %}
+    </div>
+  </div>
+
+  {% if inquiries.items %}
+  <div class="inquiries-list">
+    {% for inq in inquiries.items %}
+    <div class="inquiry-card">
+      <div class="inquiry-card-header">
+        <div class="inquiry-meta">
+          <span class="inquiry-name">{{ inq.name }}</span>
+          <span class="inquiry-date">{{ inq.created_at.strftime('%b %d, %Y at %H:%M') }}</span>
+        </div>
+        <form method="POST"
+              action="{{ url_for('admin.delete_inquiry', inq_id=inq.id) }}"
+              onsubmit="return confirm('Delete this inquiry from {{ inq.name }}?')">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+          <button type="submit" class="inq-del-btn" title="Delete inquiry">&times;</button>
+        </form>
+      </div>
+
+      <div class="inquiry-car-tag">
+        <a href="{{ url_for('cars.car_detail', car_id=inq.car_id) }}" target="_blank">
+          &#9654; {{ inq.car.year }} {{ inq.car.brand }} {{ inq.car.model }}
+          — {{ inq.car.formatted_price() }}
+        </a>
+      </div>
+
+      <div class="inquiry-contacts">
+        <a href="mailto:{{ inq.email }}" class="inq-contact">
+          <span class="inq-contact-icon">&#9993;</span> {{ inq.email }}
+        </a>
+        {% if inq.phone %}
+        <a href="tel:{{ inq.phone }}" class="inq-contact">
+          <span class="inq-contact-icon">&#9990;</span> {{ inq.phone }}
+        </a>
+        {% endif %}
+      </div>
+
+      <div class="inquiry-message">
+        <p>{{ inq.message }}</p>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+
+  {% if inquiries.pages > 1 %}
+  <div class="pagination">
+    {% if inquiries.has_prev %}
+      <a href="{{ url_for('admin.inquiries', page=inquiries.prev_num) }}" class="page-btn">&larr;</a>
+    {% endif %}
+    {% for p in inquiries.iter_pages() %}
+      {% if p %}
+        <a href="{{ url_for('admin.inquiries', page=p) }}"
+           class="page-btn {% if p == inquiries.page %}active{% endif %}">{{ p }}</a>
+      {% endif %}
+    {% endfor %}
+    {% if inquiries.has_next %}
+      <a href="{{ url_for('admin.inquiries', page=inquiries.next_num) }}" class="page-btn">&rarr;</a>
+    {% endif %}
+  </div>
+  {% endif %}
+
+  {% else %}
+  <div class="no-results" style="padding:4rem 0;">
+    <h3>No inquiries yet.</h3>
+    <p>When buyers send inquiries they will appear here.</p>
+  </div>
+  {% endif %}
+
+</div>
+{% endblock %}

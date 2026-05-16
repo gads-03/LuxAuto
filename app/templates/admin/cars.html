@@ -1,0 +1,78 @@
+{% extends 'base.html' %}
+{% block title %}Manage Listings — Admin{% endblock %}
+
+{% block content %}
+<div class="admin-page container">
+  <div class="admin-header">
+    <h1>Manage Listings</h1>
+    <div style="display:flex;gap:1rem;">
+      <a href="{{ url_for('admin.finance') }}" class="btn-outline">&#9650; Financials</a>
+      <a href="{{ url_for('admin.add_car') }}" class="btn-primary">+ Add New</a>
+    </div>
+  </div>
+
+  <table class="admin-table full-table">
+    <thead>
+      <tr>
+        <th>ID</th><th>Vehicle</th><th>Year</th><th>Price</th>
+        <th>Profit</th><th>Mileage</th><th>Status</th><th>Actions</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for car in cars.items %}
+      <tr>
+        <td>#{{ car.id }}</td>
+        <td><strong>{{ car.brand }} {{ car.model }}</strong></td>
+        <td>{{ car.year }}</td>
+        <td>{{ car.formatted_price() }}</td>
+        <td>
+          {% if car.profit() is not none %}
+            <span style="color:{% if car.profit() >= 0 %}#5dbb7c{% else %}#e87070{% endif %}">
+              {{ car.currency_symbol() }}{{ '{:,}'.format(car.profit()) }}
+            </span>
+          {% else %}
+            <span style="color:var(--white-muted)">—</span>
+          {% endif %}
+        </td>
+        <td>{{ car.formatted_mileage() }}</td>
+        <td>
+          {% if car.is_sold %}
+            <span class="status-badge sold">Sold</span>
+          {% elif car.is_available %}
+            <span class="status-badge available">Available</span>
+          {% else %}
+            <span class="status-badge" style="background:rgba(201,168,76,0.15);color:var(--gold);">Inactive</span>
+          {% endif %}
+        </td>
+        <td>
+          <a href="{{ url_for('cars.car_detail', car_id=car.id) }}" class="tbl-btn" target="_blank">View</a>
+          <a href="{{ url_for('admin.edit_car', car_id=car.id) }}" class="tbl-btn">Edit</a>
+          <form method="POST" action="{{ url_for('admin.delete_car', car_id=car.id) }}" style="display:inline"
+                onsubmit="return confirm('Delete {{ car.brand }} {{ car.model }}?')">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+            <button type="submit" class="tbl-btn danger">Delete</button>
+          </form>
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+
+  {% if cars.pages > 1 %}
+  <div class="pagination">
+    {% if cars.has_prev %}
+      <a href="{{ url_for('admin.manage_cars', page=cars.prev_num) }}" class="page-btn">&larr;</a>
+    {% endif %}
+    {% for p in cars.iter_pages() %}
+      {% if p %}
+        <a href="{{ url_for('admin.manage_cars', page=p) }}"
+           class="page-btn {% if p == cars.page %}active{% endif %}">{{ p }}</a>
+      {% endif %}
+    {% endfor %}
+    {% if cars.has_next %}
+      <a href="{{ url_for('admin.manage_cars', page=cars.next_num) }}" class="page-btn">&rarr;</a>
+    {% endif %}
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

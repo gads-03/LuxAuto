@@ -1,0 +1,210 @@
+{
+  "brand": "McLaren",
+  "model": "P1",
+  "year": "2015",
+  "price": "0",
+  "msrp": "",
+  "mileage": "35 mi",
+  "mileageUnit": "mi",
+  "transmission": "Automatic",
+  "driveType": "",
+  "carType": "",
+  "fuelType": "",
+  "exteriorColor": "Carbon Black",
+  "factoryExteriorColor": "",
+  "carbonFiberExposure": "",
+  "interiorColor": "Carbon Black",
+  "interiorColor2": "",
+  "interiorMaterial": "",
+  "seatType": "",
+  "stitchingColor": "",
+  "seatBeltColor": "",
+  "engineType": "",
+  "engineLayout": "",
+  "engineDisplacement": "",
+  "cylinders": "",
+  "horsepower": "",
+  "torque": "",
+  "torqueUnit": "lb-ft",
+  "topSpeed": "",
+  "acceleration0100": "",
+  "productionUnits": "",
+  "description": "Options Specifications: Key Points: 1 of 375 Units Worldwide, Stealth Pack, Carbon Fibre Rear Wing. © 2026 European Prestige UK Limited. Registered Company Number: 12472785 | Privacy Policy | Terms and Conditions | Complaints | Site by racecar",
+  "images": [
+    {
+      "url": "https://www.europeanprestige.co.uk/blobs/stock/612/images/324876e4-60ea-4d34-b417-60a3e91a0ddc/hi4a9885.jpg?width=2000&height=1333",
+      "category": "exterior"
+    },
+    {
+      "url": "https://www.europeanprestige.co.uk/blobs/stock/612/images/f3333130-a1e9-469b-a3ee-c8d8a1b5302b/hi4a9916.jpg?width=2000&height=1333",
+      "category": "exterior"
+    },
+    {
+      "url": "https://www.europeanprestige.co.uk/blobs/stock/612/images/de199999-6c69-4777-9935-1b23a15f0998/hi4a9915.jpg?width=2000&height=1333",
+      "category": "exterior"
+    },
+    {
+      "url": "https://www.europeanprestige.co.uk/blobs/stock/612/images/a3131a73-5969-4574-acb3-1163f46b1723/hi4a9908.jpg?width=2000&height=1333",
+      "category": "exterior"
+    },
+    {
+      "url": "https://www.europeanprestige.co.uk/blobs/stock/612/images/0a6dca76-9a75-436c-9115-28d6e43ae6ff/hi4a9907.jpg?width=2000&height=1333",
+      "category": "exterior"
+    },
+    {
+      "url": "https://www.europeanprestige.co.uk/blobs/stock/612/images/8c4ffae2-ca77-49c3-9016-9a3bc45b5d21/hi4a9902.jpg?width=2000&height=1333",
+      "category": "exterior"
+    },
+    {
+      "url": "https://www.europeanprestige.co.uk/blobs/stock/612/images/1340b950-547a-4cc5-a19e-d06c33de5f26/hi4a9901.jpg?width=2000&height=1333",
+      "category": "exterior"
+    },
+    {
+      "url": "https://www.europeanprestige.co.uk/blobs/stock/612/images/b926e6fc-d0a4-4507-975d-95fe7d94b87f/hi4a9887.jpg?width=2000&height=1333",
+      "category": "exterior"
+    },
+    {
+      "url": "https://i3.ytimg.com/vi/DLrndGy6q70/maxresdefault.jpg",
+      "category": "exterior"
+    },
+    {
+      "url": "https://www.europeanprestige.co.uk/blobs/stock/612/images/cb36b46a-88c2-4860-b613-3adb51dffb3a/hi4a9917.jpg?width=608&height=405",
+      "category": "exterior"
+    },
+    {
+      "url": "https://www.europeanprestige.co.uk/blobs/stock/612/images/c86f090a-1a00-4cde-adbe-8a238d873d90/hi4a9918.jpg?width=608&height=405",
+      "category": "exterior"
+    },
+    {
+      "url": "https://www.europeanprestige.co.uk/blobs/stock/612/images/e764b2de-f873-48fb-8e39-3aa0de59b49b/hi4a9890.jpg?width=608&height=405",
+      "category": "exterior"
+    },
+    {
+      "url": "https://www.europeanprestige.co.uk/blobs/stock/612/images/1e7c2fbb-235a-4e8c-9ef4-2dd03b1be5df/hi4a9889.jpg?width=608&height=405",
+      "category": "exterior"
+    },
+    {
+      "url": "https://www.europeanprestige.co.uk/blobs/stock/612/images/146a26c2-6cb8-40de-af6a-86a2b71d40ef/hi4a9891.jpg?width=608&height=405",
+      "category": "exterior"
+    },
+    {
+      "url": "https://www.europeanprestige.co.uk/blobs/stock/612/images/afcdc675-0ba8-4243-a469-368876a6179b/hi4a9892.jpg?width=608&height=405",
+      "category": "exterior"
+    },
+    {
+      "url": "https://www.europeanprestige.co.uk/blobs/stock/612/images/1ee0a314-091c-4ae5-9bce-d9b86acfbcd8/hi4a9894.jpg?width=1200&height=800",
+      "category": "exterior"
+    },
+    {
+      "url": "https://www.europeanprestige.co.uk/blobs/stock/612/images/ed7469e4-c226-4a83-a71f-a2aab0867e61/hi4a9896.jpg?width=1200&height=800",
+      "category": "exterior"
+    },
+    {
+      "url": "https://www.europeanprestige.co.uk/blobs/stock/612/images/fd21f123-2738-49ec-8c84-7ca32af753ab/hi4a9895.jpg?width=1200&height=800",
+      "category": "exterior"
+    },
+    {
+      "url": "https://www.europeanprestige.co.uk/blobs/stock/612/images/7b52519b-745a-41ec-b8e1-c8ea41577a35/hi4a9899.jpg?width=1200&height=800",
+      "category": "exterior"
+    },
+    {
+      "url": "https://www.europeanprestige.co.uk/blobs/stock/612/images/63226722-6ecc-44dc-82bb-34f017f8dd8a/hi4a9900.jpg?width=1200&height=800",
+      "category": "exterior"
+    },
+    {
+      "url": "https://www.europeanprestige.co.uk/blobs/stock/612/images/5de24955-e172-4e54-b96b-4b6005df2aeb/hi4a9897.jpg?width=1200&height=800",
+      "category": "exterior"
+    },
+    {
+      "url": "https://www.europeanprestige.co.uk/blobs/stock/612/images/a7f4b8c5-4627-4282-a80c-e48498e82679/hi4a9914.jpg?width=1200&height=800",
+      "category": "exterior"
+    },
+    {
+      "url": "https://www.europeanprestige.co.uk/blobs/stock/612/images/2632ef5c-1264-40bc-82cc-8ce17b874ba1/hi4a9913.jpg?width=1200&height=800",
+      "category": "exterior"
+    },
+    {
+      "url": "https://www.europeanprestige.co.uk/blobs/stock/612/images/ae9220c4-630f-49d1-b968-0eae8293d3ea/hi4a9911.jpg?width=1200&height=800",
+      "category": "exterior"
+    },
+    {
+      "url": "https://www.europeanprestige.co.uk/blobs/stock/612/images/0c480470-fc60-4350-8511-8e1e060913ff/hi4a9927.jpg?width=1200&height=800",
+      "category": "exterior"
+    },
+    {
+      "url": "https://www.europeanprestige.co.uk/blobs/stock/612/images/42f8c503-307b-4a2f-a1fc-6eb81caabebd/hi4a9923.jpg?width=1200&height=800",
+      "category": "exterior"
+    },
+    {
+      "url": "https://www.europeanprestige.co.uk/blobs/stock/612/images/7ea97705-bf61-4e95-882d-c29eacbd4759/hi4a9924.jpg?width=1200&height=800",
+      "category": "exterior"
+    },
+    {
+      "url": "https://www.europeanprestige.co.uk/blobs/stock/612/images/4671f836-0570-4846-b731-3f3ec38123ee/hi4a9925.jpg?width=1200&height=800",
+      "category": "exterior"
+    },
+    {
+      "url": "https://www.europeanprestige.co.uk/blobs/stock/612/images/b5719352-a8c6-4592-9e2b-009051174eca/hi4a9926.jpg?width=1200&height=800",
+      "category": "exterior"
+    },
+    {
+      "url": "https://www.europeanprestige.co.uk/blobs/stock/612/images/c93687b9-32f0-4051-ad26-b73840b9d781/hi4a9929.jpg?width=1200&height=800",
+      "category": "exterior"
+    },
+    {
+      "url": "https://www.europeanprestige.co.uk/blobs/stock/612/images/7771b861-eb9b-4386-b3c7-2fa09b8f7b6c/hi4a9930.jpg?width=1200&height=800",
+      "category": "exterior"
+    },
+    {
+      "url": "https://www.europeanprestige.co.uk/blobs/stock/612/images/17340395-7796-44b4-b2f1-0f4496b75e17/hi4a9933.jpg?width=1200&height=800",
+      "category": "exterior"
+    },
+    {
+      "url": "https://www.europeanprestige.co.uk/blobs/stock/612/images/9484c473-c11a-482f-b690-b63a30639323/hi4a9934.jpg?width=1200&height=800",
+      "category": "exterior"
+    },
+    {
+      "url": "https://www.europeanprestige.co.uk/blobs/stock/612/images/52927908-6fef-4ca5-9653-a277dc7c6f25/hi4a9937.jpg?width=1200&height=800",
+      "category": "exterior"
+    },
+    {
+      "url": "https://www.europeanprestige.co.uk/blobs/stock/612/images/fe729e47-f27a-4272-be3a-fe0d68eba8c0/hi4a9928.jpg?width=1200&height=800",
+      "category": "exterior"
+    },
+    {
+      "url": "https://www.europeanprestige.co.uk/blobs/stock/612/images/163b9d75-09cf-4375-b506-8de511f4bb55/hi4a9935.jpg?width=1200&height=800",
+      "category": "exterior"
+    },
+    {
+      "url": "https://www.europeanprestige.co.uk/blobs/stock/612/images/42668896-eef3-418f-8bc9-fc4aa0db7d05/hi4a9936.jpg?width=1200&height=800",
+      "category": "exterior"
+    },
+    {
+      "url": "https://www.europeanprestige.co.uk/blobs/stock/612/images/f30db4ef-c7fb-4c0e-bef7-2e0c497da28f/hi4a9920.jpg?width=1200&height=800",
+      "category": "exterior"
+    },
+    {
+      "url": "https://www.europeanprestige.co.uk/blobs/stock/612/images/96cfefc7-e58e-4592-b759-a538506c8368/hi4a9921.jpg?width=1200&height=800",
+      "category": "exterior"
+    },
+    {
+      "url": "https://www.europeanprestige.co.uk/blobs/stock/612/images/76cdf91a-4485-48b0-b799-344fdd152bb7/hi4a9888.jpg?width=1200&height=800",
+      "category": "exterior"
+    }
+  ],
+  "extractedSpecs": [
+    {
+      "label": "Key Points",
+      "key": "key points",
+      "value": "1 of 375 Units Worldwide, Stealth Pack, Carbon Fibre Rear Wing.",
+      "source": "inline"
+    },
+    {
+      "label": "© 2026 European Prestige UK Limited. Registered Company Number",
+      "key": "2026 european prestige uk limited registered company number",
+      "value": "12472785 | Privacy Policy | Terms and Conditions | Complaints | Site by racecar",
+      "source": "inline"
+    }
+  ],
+  "sourceUrl": "https://www.europeanprestige.co.uk/stock/for-sale/details/2015-mclaren-p1/612"
+}

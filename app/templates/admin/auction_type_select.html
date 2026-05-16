@@ -1,0 +1,54 @@
+{% extends 'base.html' %}
+{% block title %}Choose Auction Type — {{ car.brand }} {{ car.model }}{% endblock %}
+
+{% block content %}
+<div class="admin-page container">
+  <div class="admin-header">
+    <h1>Choose Auction Type</h1>
+    <a href="{{ url_for('admin.manage_cars') }}" class="btn-outline">← Back</a>
+  </div>
+
+  <div class="auction-car-summary">
+    {% if car.primary_image() %}
+    <img src="{{ url_for('static', filename='uploads/' + car.primary_image()) }}" alt="{{ car.brand }}"/>
+    {% endif %}
+    <div>
+      <p class="detail-brand">{{ car.brand }}</p>
+      <h2>{{ car.model }}</h2>
+      <p style="color:var(--white-muted);font-size:0.85rem;">{{ car.year }} &middot; {{ car.car_type }} &middot; {{ car.formatted_mileage() }}</p>
+    </div>
+  </div>
+
+  <div style="display:grid;grid-template-columns:1fr 1fr;gap:1.5rem;max-width:800px;margin-top:2rem;">
+
+    <!-- Luxury Auction -->
+    <a href="{{ url_for('admin.setup_auction', car_id=car.id) }}" class="auction-type-card luxury-type">
+      <div class="atc-icon">&#9670;</div>
+      <h2>Luxury Auction</h2>
+      <p>Long-form timed auction with a fixed end date. Ideal for ultra-premium vehicles where bidders need days to consider.</p>
+      <ul>
+        <li>Fixed start and end date</li>
+        <li>Bidders can place bids anytime</li>
+        <li>Standard countdown to end date</li>
+        <li>Best for rare, high-value cars</li>
+      </ul>
+      <span class="atc-btn">Setup Luxury Auction &rarr;</span>
+    </a>
+
+    <!-- Fast Auction -->
+    <a href="{{ url_for('admin.setup_fast_auction', car_id=car.id) }}" class="auction-type-card fast-type">
+      <div class="atc-icon" style="color:#e87070;">&#9889;</div>
+      <h2 style="color:#e87070;">Fast Live Auction</h2>
+      <p>Real-time competitive bidding. Timer resets on every new bid. Auction closes when no one bids for X seconds.</p>
+      <ul>
+        <li>Real-time price updates</li>
+        <li>Countdown resets on every bid</li>
+        <li>Quick Bid + Custom Bid buttons</li>
+        <li>Best for fast-moving inventory</li>
+      </ul>
+      <span class="atc-btn" style="background:rgba(232,112,112,0.15);color:#e87070;border-color:rgba(232,112,112,0.4);">Setup Fast Auction &#9889;</span>
+    </a>
+
+  </div>
+</div>
+{% endblock %}

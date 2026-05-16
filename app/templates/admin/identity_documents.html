@@ -1,0 +1,88 @@
+{% extends 'base.html' %}
+{% block title %}Identity Documents - Admin{% endblock %}
+
+{% block content %}
+<div class="admin-page container">
+  <div class="admin-header">
+    <div>
+      <p class="section-tag">User Authentication</p>
+      <h1>Identity Documents</h1>
+    </div>
+    <a href="{{ url_for('admin.dashboard') }}" class="btn-outline">Dashboard</a>
+  </div>
+
+  <div class="admin-tabs">
+    <a href="{{ url_for('admin.identity_documents', status='pending') }}" class="{% if status == 'pending' %}active{% endif %}">Pending</a>
+    <a href="{{ url_for('admin.identity_documents', status='approved') }}" class="{% if status == 'approved' %}active{% endif %}">Approved</a>
+    <a href="{{ url_for('admin.identity_documents', status='rejected') }}" class="{% if status == 'rejected' %}active{% endif %}">Rejected</a>
+    <a href="{{ url_for('admin.identity_documents', status='all') }}" class="{% if status == 'all' %}active{% endif %}">All</a>
+  </div>
+
+  <table class="admin-table full-table">
+    <thead>
+      <tr>
+        <th>ID</th>
+        <th>User</th>
+        <th>Document</th>
+        <th>Status</th>
+        <th>Images</th>
+        <th>Actions</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for doc in documents %}
+      <tr>
+        <td>#{{ doc.id }}</td>
+        <td>
+          <strong>{{ doc.user.username }}</strong><br/>
+          <small>{{ doc.user.email }}</small><br/>
+          <small>{{ doc.user.phone or 'No phone' }}</small>
+        </td>
+        <td>
+          {{ doc.label() }}<br/>
+          <small>Submitted {{ doc.created_at.strftime('%b %d, %Y') }}</small>
+        </td>
+        <td>
+          <span class="status-badge {{ doc.status }}">{{ doc.status }}</span>
+          {% if doc.rejection_reason %}
+          <br/><small>{{ doc.rejection_reason }}</small>
+          {% endif %}
+        </td>
+        <td>
+          <div class="admin-identity-thumbs">
+            <a href="{{ url_for('account.identity_document_file', document_id=doc.id, side='front') }}" target="_blank">
+              <img src="{{ url_for('account.identity_document_file', document_id=doc.id, side='front') }}" alt="Front document"/>
+              <span>Front</span>
+            </a>
+            <a href="{{ url_for('account.identity_document_file', document_id=doc.id, side='back') }}" target="_blank">
+              <img src="{{ url_for('account.identity_document_file', document_id=doc.id, side='back') }}" alt="Back document"/>
+              <span>Back</span>
+            </a>
+          </div>
+        </td>
+        <td>
+          {% if doc.status != 'approved' %}
+          <form method="POST" action="{{ url_for('admin.approve_identity_document', document_id=doc.id) }}" style="display:inline;">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+            <button type="submit" class="tbl-btn">Approve</button>
+          </form>
+          {% endif %}
+          {% if doc.status != 'rejected' %}
+          <form method="POST" action="{{ url_for('admin.reject_identity_document', document_id=doc.id) }}" style="display:inline;"
+                onsubmit="return confirm('Reject this identity document?')">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+            <input type="hidden" name="rejection_reason" value="Document could not be approved."/>
+            <button type="submit" class="tbl-btn danger">Reject</button>
+          </form>
+          {% endif %}
+        </td>
+      </tr>
+      {% else %}
+      <tr>
+        <td colspan="6" style="text-align:center;color:var(--white-muted);padding:2rem;">No identity documents in this view.</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

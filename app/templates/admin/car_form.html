@@ -1,0 +1,706 @@
+{% extends 'base.html' %}
+{% block title %}{{ title }} — LuxAuto Admin{% endblock %}
+
+{% block content %}
+<div class="admin-page container">
+  <div class="admin-header">
+    <h1>{{ title }}</h1>
+    <a href="{{ url_for('admin.private_collection_requests', status=car.approval_status) if car and car.is_private_collection() else url_for('admin.manage_cars') }}" class="btn-outline">Back</a>
+  </div>
+
+  <!-- Image delete forms — outside main form -->
+  {% if car and car.images %}
+  <div id="image-delete-forms">
+    {% for image in car.images %}
+    <form id="del-img-{{ image.id }}" method="POST"
+          action="{{ url_for('admin.delete_image', image_id=image.id) }}" style="display:none;">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+    </form>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  <form method="POST" enctype="multipart/form-data" class="car-form" id="car-form">
+    {{ form.hidden_tag() }}
+    <div class="form-sections">
+
+      <!-- LISTING TYPE -->
+      <div class="form-section" style="border-color:rgba(201,168,76,0.3);background:rgba(201,168,76,0.03);">
+        <h2>Listing Type</h2>
+        <div class="form-row">
+          <div class="form-group" style="max-width:320px;">
+            <label class="form-label">Sale Type *</label>
+            {{ form.sale_type(class='form-input', id='sale-type-select') }}
+            <small style="color:var(--white-muted);font-size:0.72rem;margin-top:0.4rem;display:block;">
+              Fixed Price = buyers pay a set price. Auction = buyers bid and admin finalizes the result.
+            </small>
+          </div>
+        </div>
+      </div>
+
+      <!-- IDENTITY -->
+      <div class="form-section">
+        <h2>Vehicle Identity</h2>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Brand *</label>
+            {{ form.brand(class='form-input', id='brand-input', placeholder='e.g. Ferrari') }}
+          </div>
+          <div class="form-group">
+            <label class="form-label">Model *</label>
+            {{ form.model(class='form-input', id='model-input', placeholder='e.g. LaFerrari') }}
+          </div>
+          <div class="form-group">
+            <label class="form-label">Year *</label>
+            {{ form.year(class='form-input', id='year-input', placeholder='e.g. 2022') }}
+          </div>
+          <div class="form-group">
+            <label class="form-label">Car Type *</label>
+            {{ form.car_type(class='form-input') }}
+          </div>
+        </div>
+        <div class="history-spec-status" id="history-spec-status"
+             data-enabled="{{ 'true' if not car else 'false' }}"
+             data-exclude-id="{{ car.id if car else '' }}" style="display:none;"></div>
+      </div>
+
+      <!-- THUMBNAIL -->
+      <div class="form-section">
+        <h2>Main Thumbnail</h2>
+        <div class="thumbnail-panel">
+          <div class="thumbnail-preview-box" id="thumbnail-preview-box">
+            {% if car and car.thumbnail_filename %}
+            <img id="thumbnail-preview" src="{{ url_for('static', filename='uploads/' + car.thumbnail_filename) }}" alt="Current thumbnail"/>
+            {% else %}
+            <img id="thumbnail-preview" alt="Thumbnail preview" style="display:none;"/>
+            <span id="thumbnail-empty">Upload thumbnail</span>
+            {% endif %}
+          </div>
+          {{ form.thumbnail(class='form-input thumbnail-input', id='thumbnail-upload', accept='image/*') }}
+          <small class="section-note">This image is used as the main listing thumbnail. Supporting photos are uploaded below.</small>
+        </div>
+      </div>
+
+      <!-- VEHICLE IDENTIFIERS -->
+      <div class="form-section">
+        <h2>Vehicle Identifiers</h2>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">VIN <span style="color:var(--white-muted);font-size:0.7rem;">(exactly 17 characters)</span></label>
+            {{ form.vin(class='form-input', placeholder='e.g. 1HGCM82633A123456', maxlength=17,
+               style='text-transform:uppercase;letter-spacing:2px;font-family:monospace;') }}
+            <small id="vin-counter" style="color:var(--white-muted);font-size:0.72rem;margin-top:0.3rem;display:block;">0 / 17 characters</small>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Chassis Number</label>
+            {{ form.chassis_number(class='form-input', placeholder='e.g. AB123456789') }}
+          </div>
+          <div class="form-group">
+            <label class="form-label">Engine Number</label>
+            {{ form.engine_number(class='form-input', placeholder='e.g. ENG-9876543') }}
+          </div>
+        </div>
+      </div>
+
+      <!-- PRICING — only for SALE type -->
+      <div class="form-section" id="pricing-section">
+        <h2>Public Pricing</h2>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Currency *</label>
+            {{ form.currency(class='form-input', id='currency-select') }}
+          </div>
+          <div class="form-group">
+            <label class="form-label">Selling Price *</label>
+            <div class="price-input-wrap">
+              <span class="currency-symbol" id="price-symbol">$</span>
+              <input type="text" id="price-display" class="form-input price-with-symbol"
+                     placeholder="e.g. 45,000" autocomplete="off"/>
+              {{ form.price(id='price-hidden', type='hidden') }}
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">MSRP (optional)</label>
+            <div class="price-input-wrap">
+              <span class="currency-symbol" id="msrp-symbol">$</span>
+              <input type="text" id="msrp-display" class="form-input price-with-symbol"
+                     placeholder="e.g. 50,000" autocomplete="off"/>
+              {{ form.msrp(id='msrp-hidden', type='hidden') }}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- AUCTION CURRENCY — only for AUCTION type -->
+      <div class="form-section" id="auction-currency-section" style="display:none;">
+        <h2>Auction Currency</h2>
+        <div class="form-row">
+          <div class="form-group" style="max-width:280px;">
+            <label class="form-label">Currency *</label>
+            {{ form.currency(class='form-input', id='currency-select-auction') }}
+            <small style="color:var(--white-muted);font-size:0.72rem;margin-top:0.4rem;display:block;">
+              Used for displaying bids. Set the starting bid in the next step.
+            </small>
+          </div>
+        </div>
+      </div>
+
+      <!-- DEALER COST (PRIVATE) — only for SALE type -->
+      <div class="form-section dealer-cost-section" id="dealer-cost-section">
+        <h2>&#128274; Dealer Cost <span class="private-badge">Private — Admin Only</span></h2>
+        <p class="section-note">Never shown to buyers. Used for profit calculations.</p>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">What you paid for this car</label>
+            <div class="price-input-wrap">
+              <span class="currency-symbol" id="cost-symbol">$</span>
+              <input type="text" id="cost-display" class="form-input price-with-symbol"
+                     placeholder="e.g. 38,000" autocomplete="off"/>
+              {{ form.dealer_cost(id='cost-hidden', type='hidden') }}
+            </div>
+          </div>
+          <div class="form-group" id="profit-preview-box" style="display:none;">
+            <label class="form-label">Estimated Profit</label>
+            <div class="profit-preview" id="profit-preview">—</div>
+          </div>
+        </div>
+      </div>
+
+      <!-- AUCTION COMMISSION INFO — only for AUCTION type -->
+      <div class="form-section" id="auction-commission-section" style="display:none;border-color:rgba(41,128,185,0.3);background:rgba(41,128,185,0.03);">
+        <h2>&#128178; Auction Commission <span class="private-badge" style="background:rgba(41,128,185,0.2);color:#5ba4d4;">Auto-Calculated</span></h2>
+        <p class="section-note">Commission is automatically calculated when the auction is finalized:</p>
+        <div style="display:flex;gap:1.5rem;flex-wrap:wrap;margin-top:0.5rem;">
+          <div style="background:rgba(39,174,96,0.1);border:1px solid rgba(39,174,96,0.2);border-radius:8px;padding:1rem 1.5rem;">
+            <p style="font-size:0.65rem;letter-spacing:2px;text-transform:uppercase;color:#5dbb7c;margin-bottom:0.3rem;">Successful Auction (SOLD)</p>
+            <p style="font-size:1.5rem;font-weight:600;color:#5dbb7c;">5%</p>
+            <p style="font-size:0.78rem;color:var(--white-muted);">of the final winning bid</p>
+          </div>
+          <div style="background:rgba(192,57,43,0.1);border:1px solid rgba(192,57,43,0.2);border-radius:8px;padding:1rem 1.5rem;">
+            <p style="font-size:0.65rem;letter-spacing:2px;text-transform:uppercase;color:#e87070;margin-bottom:0.3rem;">Reserve Not Met / Withdrawn</p>
+            <p style="font-size:1.5rem;font-weight:600;color:#e87070;">3%</p>
+            <p style="font-size:0.78rem;color:var(--white-muted);">of the highest bid reached</p>
+          </div>
+        </div>
+      </div>
+
+      <!-- SPECS -->
+      <div class="form-section">
+        <h2>Specifications</h2>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Mileage *</label>
+            <div class="mileage-wrap">
+              <input type="text" id="mileage-display" class="form-input mileage-input"
+                     placeholder="e.g. 35,000" autocomplete="off"/>
+              {{ form.mileage(id='mileage-hidden', type='hidden') }}
+              {{ form.mileage_unit(class='form-input mileage-unit-select') }}
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Fuel Type *</label>
+            {{ form.fuel_type(class='form-input') }}
+          </div>
+          <div class="form-group">
+            <label class="form-label">Transmission *</label>
+            {{ form.transmission(class='form-input') }}
+          </div>
+          <div class="form-group">
+            <label class="form-label">Drive Type</label>
+            {{ form.drive_type(class='form-input') }}
+          </div>
+        </div>
+        <div class="form-row" style="margin-top:1rem;">
+          <div class="form-group">
+            <label class="form-label">Engine Type</label>
+            {{ form.engine_type(class='form-input', placeholder='e.g. Twin-turbo V8 hybrid') }}
+          </div>
+          <div class="form-group">
+            <label class="form-label">Engine Layout</label>
+            {{ form.engine_layout(class='form-input') }}
+          </div>
+          <div class="form-group">
+            <label class="form-label">Displacement</label>
+            {{ form.engine_displacement(class='form-input', placeholder='e.g. 6.3L') }}
+          </div>
+          <div class="form-group">
+            <label class="form-label">Cylinders</label>
+            {{ form.cylinders(class='form-input', placeholder='e.g. 12') }}
+          </div>
+        </div>
+        <div class="form-row" style="margin-top:1rem;">
+          <div class="form-group">
+            <label class="form-label">Horsepower</label>
+            {{ form.horsepower(class='form-input', placeholder='e.g. 950') }}
+          </div>
+          <div class="form-group">
+            <label class="form-label">Torque</label>
+            <div class="mileage-wrap">
+              {{ form.torque(class='form-input mileage-input', placeholder='e.g. 664') }}
+              {{ form.torque_unit(class='form-input mileage-unit-select') }}
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Top Speed</label>
+            {{ form.top_speed(class='form-input', placeholder='e.g. 217 mph') }}
+          </div>
+          <div class="form-group">
+            <label class="form-label">0-100 km/h</label>
+            {{ form.acceleration_0_100(class='form-input', placeholder='e.g. 2.6 s') }}
+          </div>
+        </div>
+        <div class="form-row" style="margin-top:1rem;">
+          <div class="form-group">
+            <label class="form-label">Total Units Made</label>
+            {{ form.production_units(class='form-input', placeholder='e.g. 499 or N/A') }}
+          </div>
+        </div>
+      </div>
+
+      <!-- APPEARANCE -->
+      <div class="form-section">
+        <h2>Exterior Visual Details</h2>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Generic Exterior Color</label>
+            {{ form.exterior_color(class='form-input', id='ext-color-select') }}
+            <div id="ext-color-custom-wrap" style="display:none;margin-top:0.5rem;">
+              {{ form.exterior_color_custom(class='form-input', placeholder='Type exterior color...') }}
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Factory Exterior Color</label>
+            {{ form.factory_exterior_color(class='form-input', placeholder='e.g. Silver Arrow, Rosso Corsa') }}
+          </div>
+          <div class="form-group">
+            <label class="form-label">Carbon Fiber / Exposed Carbon</label>
+            {{ form.carbon_fiber_exposure(class='form-input') }}
+          </div>
+        </div>
+      </div>
+
+      <div class="form-section">
+        <h2>Interior Visual Details</h2>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Interior Material / Type</label>
+            {{ form.interior_material(class='form-input') }}
+          </div>
+          <div class="form-group">
+            <label class="form-label">Seats</label>
+            {{ form.seat_type(class='form-input') }}
+          </div>
+          <div class="form-group">
+            <label class="form-label">Interior Color 1</label>
+            {{ form.interior_color(class='form-input', id='int-color-select') }}
+            <div id="int-color-custom-wrap" style="display:none;margin-top:0.5rem;">
+              {{ form.interior_color_custom(class='form-input', placeholder='Type interior color...') }}
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Interior Color 2</label>
+            {{ form.interior_color_2(class='form-input') }}
+          </div>
+        </div>
+        <div class="form-row" style="margin-top:1rem;">
+          <div class="form-group">
+            <label class="form-label">Stitching Color</label>
+            {{ form.stitching_color(class='form-input') }}
+          </div>
+          <div class="form-group">
+            <label class="form-label">Seat Belt Color</label>
+            {{ form.seat_belt_color(class='form-input') }}
+          </div>
+        </div>
+      </div>
+
+      <!-- SELLER -->
+      <div class="form-section">
+        <h2>Seller Information</h2>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Seller Name</label>
+            {{ form.seller_name(class='form-input', placeholder='Contact name') }}
+          </div>
+          <div class="form-group">
+            <label class="form-label">Seller Phone</label>
+            {{ form.seller_phone(class='form-input', placeholder='+961 ...') }}
+          </div>
+          <div class="form-group">
+            <label class="form-label">Seller Email</label>
+            {{ form.seller_email(class='form-input', placeholder='seller@email.com') }}
+          </div>
+        </div>
+      </div>
+
+      <!-- DESCRIPTION & STATUS -->
+      <div class="form-section">
+        <h2>Description & Status</h2>
+        <div class="form-group">
+          {{ form.description(class='form-input form-textarea', rows=5,
+             placeholder='Describe the vehicle...') }}
+        </div>
+
+        <!-- SALE status: Available / Sold / Inactive -->
+        <div id="sale-status-section" style="margin-top:1rem;">
+          {{ form.is_available(id='is-available-hidden', type='hidden') }}
+          {{ form.is_sold(id='is-sold-hidden', type='hidden') }}
+          <label class="form-label">Listing Status</label>
+          <div class="status-selector">
+            <button type="button" class="status-option" id="status-available" onclick="setStatus('available')">
+              <span class="status-dot green"></span> Available for Sale
+            </button>
+            <button type="button" class="status-option" id="status-sold" onclick="setStatus('sold')">
+              <span class="status-dot red"></span> Sold
+            </button>
+            <button type="button" class="status-option" id="status-inactive" onclick="setStatus('inactive')">
+              <span class="status-dot gray"></span> Inactive (Hidden)
+            </button>
+          </div>
+        </div>
+
+        <!-- AUCTION status: Active (listed) / Withdrawn -->
+        <div id="auction-status-section" style="display:none;margin-top:1rem;">
+          <label class="form-label">Auction Listing Status</label>
+          <div class="status-selector">
+            <button type="button" class="status-option active" id="auction-status-listed"
+                    onclick="setAuctionStatus('listed')">
+              <span class="status-dot green"></span> Listed for Auction
+            </button>
+            <button type="button" class="status-option" id="auction-status-withdrawn"
+                    onclick="setAuctionStatus('withdrawn')">
+              <span class="status-dot gray"></span> Withdrawn
+            </button>
+          </div>
+          <!-- Hidden fields synced by JS -->
+          <input type="hidden" id="auction-available-hidden" name="is_available_auction" value="1"/>
+        </div>
+      </div>
+
+      <!-- IMAGES -->
+      <div class="form-section">
+        <h2>Supporting Images</h2>
+        {% if car and car.images %}
+        <p class="form-label" style="margin-bottom:0.8rem;">Current Images — click &times; to remove</p>
+        <div class="existing-images">
+          {% for image in car.images %}
+          <div class="existing-img-box" id="img-box-{{ image.id }}">
+            <img src="{{ url_for('static', filename='uploads/' + image.filename) }}" alt="Car image"/>
+            <button type="button" class="img-del-btn"
+                    onclick="deleteImage({{ image.id }})" title="Remove">&times;</button>
+          </div>
+          {% endfor %}
+        </div>
+        {% endif %}
+        <div class="gallery-upload-grid">
+          <div class="image-upload-panel">
+            <label class="form-label">Exterior Images</label>
+            {{ form.exterior_images(class='form-input gallery-upload', id='exterior-upload', accept='image/*') }}
+            <div id="exterior-preview" class="upload-preview"></div>
+          </div>
+          <div class="image-upload-panel">
+            <label class="form-label">Interior Images</label>
+            {{ form.interior_images(class='form-input gallery-upload', id='interior-upload', accept='image/*') }}
+            <div id="interior-preview" class="upload-preview"></div>
+          </div>
+          <div class="image-upload-panel">
+            <label class="form-label">Engine Images</label>
+            {{ form.engine_images(class='form-input gallery-upload', id='engine-upload', accept='image/*') }}
+            <div id="engine-preview" class="upload-preview"></div>
+          </div>
+        </div>
+      </div>
+
+    </div>
+
+    <div class="form-save-bar">
+      <button type="submit" class="btn-primary btn-save-large">&#10003; Save Listing</button>
+      <a href="{{ url_for('admin.private_collection_requests', status=car.approval_status) if car and car.is_private_collection() else url_for('admin.manage_cars') }}" class="btn-outline">Cancel</a>
+    </div>
+
+  </form>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+var SYMS = {'USD':'$','EUR':'€','CAD':'CA$','GBP':'£','AED':'د.إ','LBP':'ل.ل','SAR':'﷼','CHF':'Fr'};
+
+/* ── Sale type toggle ── */
+function updateSaleTypeUI() {
+  var t = document.getElementById('sale-type-select').value;
+  var isAuction = (t === 'AUCTION');
+
+  // Pricing sections
+  document.getElementById('pricing-section').style.display          = isAuction ? 'none' : 'block';
+  document.getElementById('auction-currency-section').style.display = isAuction ? 'block' : 'none';
+  document.getElementById('dealer-cost-section').style.display      = isAuction ? 'none' : 'block';
+  document.getElementById('auction-commission-section').style.display = isAuction ? 'block' : 'none';
+
+  // Status sections
+  document.getElementById('sale-status-section').style.display    = isAuction ? 'none' : 'block';
+  document.getElementById('auction-status-section').style.display = isAuction ? 'block' : 'none';
+
+  // Sync currency selects
+  if (isAuction) {
+    var mainCurr  = document.getElementById('currency-select').value;
+    document.getElementById('currency-select-auction').value = mainCurr;
+  }
+}
+
+document.getElementById('sale-type-select').addEventListener('change', updateSaleTypeUI);
+
+// Sync auction currency back to main hidden field
+document.getElementById('currency-select-auction').addEventListener('change', function() {
+  document.getElementById('currency-select').value = this.value;
+  updateSymbols();
+});
+
+/* ── Currency symbols ── */
+function updateSymbols() {
+  var s = SYMS[document.getElementById('currency-select').value] || '$';
+  document.getElementById('price-symbol').textContent = s;
+  document.getElementById('msrp-symbol').textContent  = s;
+  document.getElementById('cost-symbol').textContent  = s;
+  updateProfit();
+}
+document.getElementById('currency-select').addEventListener('change', updateSymbols);
+
+/* ── Comma inputs ── */
+function commaInput(dispId, hidId, cb) {
+  var d = document.getElementById(dispId);
+  var h = document.getElementById(hidId);
+  if (h && h.value) { d.value = parseInt(h.value).toLocaleString('en-US'); }
+  d.addEventListener('input', function() {
+    var raw = this.value.replace(/[^0-9]/g, '');
+    this.value = raw ? parseInt(raw).toLocaleString('en-US') : '';
+    if (h) h.value = raw;
+    if (cb) cb();
+  });
+}
+function updateProfit() {
+  var price = parseInt(document.getElementById('price-hidden').value) || 0;
+  var cost  = parseInt(document.getElementById('cost-hidden').value)  || 0;
+  var box   = document.getElementById('profit-preview-box');
+  var prev  = document.getElementById('profit-preview');
+  var s     = SYMS[document.getElementById('currency-select').value] || '$';
+  if (price > 0 && cost > 0) {
+    var p = price - cost;
+    box.style.display = 'block';
+    prev.textContent  = s + p.toLocaleString('en-US') + '  (' + ((p/cost)*100).toFixed(1) + '%)';
+    prev.style.color  = p >= 0 ? '#5dbb7c' : '#e87070';
+  } else { box.style.display = 'none'; }
+}
+commaInput('price-display',   'price-hidden',   updateProfit);
+commaInput('msrp-display',    'msrp-hidden',    null);
+commaInput('cost-display',    'cost-hidden',    updateProfit);
+commaInput('mileage-display', 'mileage-hidden', null);
+updateSymbols();
+
+/* Stored make/model spec fill */
+var HISTORY_SPEC_FIELDS = [
+  'car_type', 'fuel_type', 'transmission', 'drive_type', 'engine_type', 'engine_layout',
+  'engine_displacement', 'cylinders', 'horsepower', 'torque', 'torque_unit',
+  'top_speed', 'acceleration_0_100', 'production_units'
+];
+var historyStatus = document.getElementById('history-spec-status');
+var historyEnabled = historyStatus && historyStatus.dataset.enabled === 'true';
+var historyTouched = {};
+var applyingHistorySpecs = false;
+var historyLookupTimer = null;
+
+function getField(name) {
+  return document.querySelector('[name="' + name + '"]');
+}
+
+function showHistoryStatus(message, tone) {
+  if (!historyStatus) return;
+  if (!message) {
+    historyStatus.style.display = 'none';
+    historyStatus.textContent = '';
+    historyStatus.className = 'history-spec-status';
+    return;
+  }
+  historyStatus.textContent = message;
+  historyStatus.className = 'history-spec-status ' + (tone || 'success');
+  historyStatus.style.display = 'block';
+}
+
+function setHistoryField(name, value) {
+  if (value === undefined || value === null || value === '' || historyTouched[name]) return;
+  var input = getField(name);
+  if (!input) return;
+  input.value = value;
+}
+
+function applyHistorySpecs(result) {
+  applyingHistorySpecs = true;
+  HISTORY_SPEC_FIELDS.forEach(function(field) {
+    setHistoryField(field, result.specs[field]);
+  });
+  applyingHistorySpecs = false;
+  showHistoryStatus((result.message || 'Specs filled from previous matching listing.') + ' Source: ' + result.source, 'success');
+}
+
+function lookupHistorySpecs() {
+  if (!historyEnabled) return;
+  clearTimeout(historyLookupTimer);
+  historyLookupTimer = setTimeout(function() {
+    var brand = document.getElementById('brand-input').value.trim();
+    var model = document.getElementById('model-input').value.trim();
+    if (!brand || !model) {
+      showHistoryStatus('');
+      return;
+    }
+    var params = new URLSearchParams({
+      brand: brand,
+      model: model,
+      exclude_id: historyStatus.dataset.excludeId || ''
+    });
+    fetch('{{ url_for("admin.spec_history_lookup") }}?' + params.toString(), {
+      credentials: 'same-origin'
+    })
+      .then(function(resp) { return resp.json(); })
+      .then(function(result) {
+        if (result.ok && result.specs) {
+          applyHistorySpecs(result);
+        } else {
+          showHistoryStatus('');
+        }
+      })
+      .catch(function() {
+        showHistoryStatus('');
+      });
+  }, 350);
+}
+
+HISTORY_SPEC_FIELDS.forEach(function(name) {
+  var input = getField(name);
+  if (!input) return;
+  ['input', 'change'].forEach(function(eventName) {
+    input.addEventListener(eventName, function() {
+      if (!applyingHistorySpecs) historyTouched[name] = true;
+    });
+  });
+});
+
+['brand-input', 'model-input'].forEach(function(id) {
+  var input = document.getElementById(id);
+  if (input) {
+    input.addEventListener('input', lookupHistorySpecs);
+    input.addEventListener('change', lookupHistorySpecs);
+  }
+});
+
+/* ── VIN counter ── */
+var vinInput = document.querySelector('input[name="vin"]');
+var vinCounter = document.getElementById('vin-counter');
+if (vinInput && vinCounter) {
+  function updateVin() {
+    var len = vinInput.value.length;
+    vinCounter.textContent = len + ' / 17 characters';
+    vinCounter.style.color = len === 17 ? '#5dbb7c' : (len > 0 && len < 17 ? '#e87070' : 'var(--white-muted)');
+    vinInput.value = vinInput.value.toUpperCase();
+  }
+  vinInput.addEventListener('input', updateVin);
+  updateVin();
+}
+
+/* ── Color toggles ── */
+document.getElementById('ext-color-select').addEventListener('change', function() {
+  document.getElementById('ext-color-custom-wrap').style.display = this.value === 'Other' ? 'block' : 'none';
+});
+document.getElementById('int-color-select').addEventListener('change', function() {
+  document.getElementById('int-color-custom-wrap').style.display = this.value === 'Other' ? 'block' : 'none';
+});
+if (document.getElementById('ext-color-select').value === 'Other')
+  document.getElementById('ext-color-custom-wrap').style.display = 'block';
+if (document.getElementById('int-color-select').value === 'Other')
+  document.getElementById('int-color-custom-wrap').style.display = 'block';
+
+/* ── Sale status selector ── */
+function setStatus(val) {
+  document.getElementById('is-available-hidden').value = val === 'available' ? 'true' : '';
+  document.getElementById('is-sold-hidden').value      = val === 'sold'      ? 'true' : '';
+  ['available','sold','inactive'].forEach(function(s) {
+    document.getElementById('status-' + s).classList.toggle('active', s === val);
+  });
+}
+(function() {
+  var avail = document.getElementById('is-available-hidden').value;
+  var sold  = document.getElementById('is-sold-hidden').value;
+  if (sold === 'True' || sold === 'true') setStatus('sold');
+  else if (avail === 'True' || avail === 'true') setStatus('available');
+  else setStatus('available');
+})();
+
+/* ── Auction status selector ── */
+function setAuctionStatus(val) {
+  document.getElementById('is-available-hidden').value = val === 'listed' ? 'true' : '';
+  document.getElementById('is-sold-hidden').value = '';
+  ['listed','withdrawn'].forEach(function(s) {
+    document.getElementById('auction-status-' + s).classList.toggle('active', s === val);
+  });
+}
+
+/* ── Image preview ── */
+
+/* ── Image delete ── */
+/* Thumbnail and gallery preview */
+var thumbnailInput = document.getElementById('thumbnail-upload');
+var thumbnailPreview = document.getElementById('thumbnail-preview');
+var thumbnailEmpty = document.getElementById('thumbnail-empty');
+if (thumbnailInput) {
+  thumbnailInput.addEventListener('change', function() {
+    var file = this.files && this.files[0];
+    if (!file || !file.type.startsWith('image/')) return;
+    var reader = new FileReader();
+    reader.onload = function(e) {
+      thumbnailPreview.src = e.target.result;
+      thumbnailPreview.style.display = 'block';
+      if (thumbnailEmpty) thumbnailEmpty.style.display = 'none';
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+function renderUploadPreview(input, previewId) {
+  var preview = document.getElementById(previewId);
+  if (!preview) return;
+  preview.innerHTML = '';
+  Array.from(input.files || []).forEach(function(file) {
+    if (!file.type.startsWith('image/')) return;
+    var reader = new FileReader();
+    reader.onload = function(e) {
+      var img = document.createElement('img');
+      img.src = e.target.result;
+      img.className = 'upload-preview-img';
+      preview.appendChild(img);
+    };
+    reader.readAsDataURL(file);
+  });
+}
+
+[
+  ['exterior-upload', 'exterior-preview'],
+  ['interior-upload', 'interior-preview'],
+  ['engine-upload', 'engine-preview']
+].forEach(function(pair) {
+  var input = document.getElementById(pair[0]);
+  if (input) input.addEventListener('change', function() { renderUploadPreview(this, pair[1]); });
+});
+
+function deleteImage(imageId) {
+  if (!confirm('Remove this image?')) return;
+  var f = document.getElementById('del-img-' + imageId);
+  if (f) {
+    var box = document.getElementById('img-box-' + imageId);
+    if (box) box.style.opacity = '0.3';
+    f.submit();
+  }
+}
+
+/* ── Init on page load ── */
+updateSaleTypeUI();
+</script>
+{% endblock %}

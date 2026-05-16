@@ -1,0 +1,44 @@
+{% extends 'base.html' %}
+{% block title %}Identity Check - LuxAuto{% endblock %}
+
+{% block content %}
+<div class="auth-page">
+  <div class="auth-card identity-auth-card">
+    <div class="auth-logo">LUX<span>AUTO</span></div>
+    <p class="section-tag">Optional Authentication</p>
+    <h1>Identity Document</h1>
+    <p>
+      Upload a document now for admin approval, or skip this step and continue to email verification.
+      You can upload or update it later from your account panel.
+    </p>
+
+    <form method="POST" action="{{ url_for('auth.identity_check') }}" enctype="multipart/form-data" class="identity-upload-form">
+      {{ form.hidden_tag() }}
+
+      <div class="form-group">
+        <label class="form-label">Document Type</label>
+        {{ form.document_type(class='form-input') }}
+      </div>
+
+      <div class="identity-upload-grid">
+        <label class="identity-upload-box">
+          <span>Front Image</span>
+          <small>Camera or gallery</small>
+          {{ form.front_image(class='identity-file-input', accept='image/*') }}
+        </label>
+
+        <label class="identity-upload-box">
+          <span>Back Image</span>
+          <small>Camera or gallery</small>
+          {{ form.back_image(class='identity-file-input', accept='image/*') }}
+        </label>
+      </div>
+
+      <button type="submit" name="submit" value="submit" class="btn-primary full-width">Submit Documents</button>
+      <button type="submit" name="skip" value="1" class="btn-outline full-width identity-skip" formnovalidate>
+        Skip for Now
+      </button>
+    </form>
+  </div>
+</div>
+{% endblock %}

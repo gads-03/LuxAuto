@@ -1,0 +1,26 @@
+{% extends 'base.html' %}
+{% block title %}Edit Account - LuxAuto{% endblock %}
+
+{% block content %}
+<div class="auth-page">
+  <div class="auth-card">
+    <div class="auth-logo">LUX<span>AUTO</span></div>
+    <h1>Edit Account</h1>
+    <p>Update the details LuxAuto uses to contact you.</p>
+
+    <form method="POST" action="{{ url_for('account.edit_profile') }}">
+      {{ form.hidden_tag() }}
+      <div class="form-group">
+        <label class="form-label">Username</label>
+        {{ form.username(class='form-input') }}
+      </div>
+      <div class="form-group">
+        <label class="form-label">Phone Number</label>
+        {{ form.phone(class='form-input') }}
+      </div>
+      {{ form.submit(class='btn-primary full-width') }}
+      <a href="{{ url_for('account.dashboard') }}" class="btn-outline full-width account-back-link">Back to Account</a>
+    </form>
+  </div>
+</div>
+{% endblock %}

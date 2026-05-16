@@ -1,0 +1,99 @@
+{% extends 'base.html' %}
+{% block title %}Private Collection Requests - Admin{% endblock %}
+
+{% block content %}
+<div class="admin-page container">
+  <div class="admin-header">
+    <div>
+      <p class="section-tag">Client-Owned Listings</p>
+      <h1>Private Collection Requests</h1>
+    </div>
+    <div style="display:flex;gap:1rem;flex-wrap:wrap;">
+      <a href="{{ url_for('admin.dashboard') }}" class="btn-outline">Dashboard</a>
+      <a href="{{ url_for('private_collection.list_collection') }}" class="btn-outline" target="_blank">Public Page</a>
+    </div>
+  </div>
+
+  <div class="admin-tabs">
+    <a href="{{ url_for('admin.private_collection_requests', status='pending') }}" class="{% if status == 'pending' %}active{% endif %}">Pending</a>
+    <a href="{{ url_for('admin.private_collection_requests', status='approved') }}" class="{% if status == 'approved' %}active{% endif %}">Approved</a>
+    <a href="{{ url_for('admin.private_collection_requests', status='rejected') }}" class="{% if status == 'rejected' %}active{% endif %}">Rejected</a>
+    <a href="{{ url_for('admin.private_collection_requests', status='all') }}" class="{% if status == 'all' %}active{% endif %}">All</a>
+  </div>
+
+  <table class="admin-table full-table">
+    <thead>
+      <tr>
+        <th>ID</th>
+        <th>Vehicle</th>
+        <th>Uploader</th>
+        <th>Type</th>
+        <th>Status</th>
+        <th>Commission</th>
+        <th>Chat</th>
+        <th>Actions</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for car in cars %}
+      <tr>
+        <td>#{{ car.id }}</td>
+        <td>
+          <strong>{{ car.year }} {{ car.brand }} {{ car.model }}</strong><br/>
+          <small>{{ car.formatted_mileage() }} - {{ car.transmission }}</small>
+        </td>
+        <td>
+          {% if car.owner %}
+          {{ car.owner.username }}<br/>
+          <small>{{ car.owner.email }}</small><br/>
+          <small>{{ car.owner.phone or 'No phone' }}</small><br/>
+          <small>ID: {{ car.owner.identity_status().replace('_', ' ') }}</small>
+          {% else %}
+          <span style="color:var(--white-muted)">Unknown</span>
+          {% endif %}
+        </td>
+        <td>{{ car.private_listing_mode|listing_mode_label }}</td>
+        <td>
+          <span class="status-badge {{ car.approval_status }}">{{ car.approval_status }}</span>
+          {% if car.is_sold %}<span class="status-badge sold" style="margin-left:0.4rem;">Sold</span>{% endif %}
+        </td>
+        <td>
+          {% if car.formatted_private_commission() %}
+            <span style="color:#5dbb7c;">{{ car.formatted_private_commission() }}</span>
+          {% else %}
+            <span style="color:var(--white-muted)">5% when sold</span>
+          {% endif %}
+        </td>
+        <td>
+          <a href="{{ url_for('private_collection.chat', car_id=car.id) }}" class="tbl-btn">
+            Chat{% if unread_counts.get(car.id) %} ({{ unread_counts.get(car.id) }}){% endif %}
+          </a>
+        </td>
+        <td>
+          <a href="{{ url_for('private_collection.detail', car_id=car.id) }}" class="tbl-btn" target="_blank">View</a>
+          <a href="{{ url_for('admin.edit_car', car_id=car.id) }}" class="tbl-btn">Edit</a>
+          {% if car.approval_status != 'approved' %}
+          <form method="POST" action="{{ url_for('admin.approve_private_car', car_id=car.id) }}" style="display:inline;">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+            <button type="submit" class="tbl-btn">Approve</button>
+          </form>
+          {% endif %}
+          {% if car.approval_status != 'rejected' %}
+          <form method="POST" action="{{ url_for('admin.reject_private_car', car_id=car.id) }}" style="display:inline;"
+                onsubmit="return confirm('Reject this private listing?')">
+            <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+            <input type="hidden" name="rejection_reason" value="Not approved by LuxAuto."/>
+            <button type="submit" class="tbl-btn danger">Reject</button>
+          </form>
+          {% endif %}
+        </td>
+      </tr>
+      {% else %}
+      <tr>
+        <td colspan="8" style="text-align:center;color:var(--white-muted);padding:2rem;">No private collection requests in this view.</td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+</div>
+{% endblock %}

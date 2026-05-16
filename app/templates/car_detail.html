@@ -1,0 +1,208 @@
+{% extends 'base.html' %}
+{% block title %}{{ car.year }} {{ car.brand }} {{ car.model }} — LuxAuto{% endblock %}
+
+{% block content %}
+<div class="detail-page container">
+
+  <nav class="breadcrumb">
+    <a href="{{ url_for('cars.index') }}">Home</a> &rsaquo;
+    {% if car.is_private_collection() %}
+    <a href="{{ url_for('private_collection.list_collection') }}">Private Collection</a> &rsaquo;
+    {% else %}
+    <a href="{{ url_for('cars.inventory') }}">Inventory</a> &rsaquo;
+    {% endif %}
+    <span>{{ car.brand }} {{ car.model }}</span>
+  </nav>
+
+  <div class="detail-layout">
+
+    <!-- LEFT -->
+    <div class="detail-left">
+
+      {% if car.primary_image() %}
+      <div class="gallery">
+        <div class="gallery-main">
+          <img id="main-img"
+               src="{{ url_for('static', filename='uploads/' + car.primary_image()) }}"
+               alt="{{ car.brand }} {{ car.model }}"/>
+        </div>
+        {% if car.images or car.thumbnail_filename %}
+        <div class="gallery-thumbs">
+          {% if car.thumbnail_filename %}
+          <img src="{{ url_for('static', filename='uploads/' + car.thumbnail_filename) }}"
+               alt="Main thumbnail"
+               class="thumb active"
+               onclick="setMainImage(this)"/>
+          {% endif %}
+          {% for image in car.images %}
+          <img src="{{ url_for('static', filename='uploads/' + image.filename) }}"
+               alt="{{ image.category_label() }} image {{ loop.index }}"
+               class="thumb {% if not car.thumbnail_filename and loop.first %}active{% endif %}"
+               onclick="setMainImage(this)"/>
+          {% endfor %}
+        </div>
+        {% endif %}
+      </div>
+      {% else %}
+      <div class="gallery">
+        <div class="gallery-main no-img"><span>No Images Available</span></div>
+      </div>
+      {% endif %}
+
+      <!-- Specs Table -->
+      <div class="specs-section">
+        <h2 class="specs-title">Vehicle Specifications</h2>
+        <table class="specs-table">
+          <tr><td>Brand</td><td>{{ car.brand }}</td></tr>
+          <tr><td>Model</td><td>{{ car.model }}</td></tr>
+          <tr><td>Year</td><td>{{ car.year }}</td></tr>
+          <tr><td>Type</td><td>{{ car.car_type }}</td></tr>
+          <tr><td>Mileage</td><td>{{ car.formatted_mileage() }}</td></tr>
+          <tr><td>Transmission</td><td>{{ car.transmission }}</td></tr>
+          <tr><td>Drive Type</td><td>{{ car.drive_type or '—' }}</td></tr>
+          <tr><td>Fuel Type</td><td>{{ car.fuel_type }}</td></tr>
+          {% if car.engine_type %}<tr><td>Engine Type</td><td>{{ car.engine_type }}</td></tr>{% endif %}
+          {% if car.engine_layout %}<tr><td>Engine Layout</td><td>{{ car.engine_layout }}</td></tr>{% endif %}
+          {% if car.engine_displacement %}<tr><td>Displacement</td><td>{{ car.engine_displacement }}</td></tr>{% endif %}
+          {% if car.cylinders is not none %}<tr><td>Cylinders</td><td>{{ car.cylinders }}</td></tr>{% endif %}
+          {% if car.formatted_horsepower() %}<tr><td>Horsepower</td><td>{{ car.formatted_horsepower() }}</td></tr>{% endif %}
+          {% if car.formatted_torque() %}<tr><td>Torque</td><td>{{ car.formatted_torque() }}</td></tr>{% endif %}
+          {% if car.top_speed %}<tr><td>Top Speed</td><td>{{ car.top_speed }}</td></tr>{% endif %}
+          {% if car.acceleration_0_100 %}<tr><td>0-100 km/h</td><td>{{ car.acceleration_0_100 }}</td></tr>{% endif %}
+          {% if car.formatted_production_units() %}<tr><td>Units Made</td><td>{{ car.formatted_production_units() }}</td></tr>{% endif %}
+          <tr><td>Exterior Color</td><td>{{ car.exterior_color or '—' }}</td></tr>
+          <tr><td>Interior Color</td><td>{{ car.interior_color or '—' }}</td></tr>
+          {% if car.factory_exterior_color %}<tr><td>Factory Paint</td><td>{{ car.factory_exterior_color }}</td></tr>{% endif %}
+          {% if car.carbon_fiber_exposure %}<tr><td>Carbon Fiber</td><td>{{ car.carbon_fiber_exposure }}</td></tr>{% endif %}
+          {% if car.interior_material %}<tr><td>Interior Material</td><td>{{ car.interior_material }}</td></tr>{% endif %}
+          {% if car.seat_type %}<tr><td>Seats</td><td>{{ car.seat_type }}</td></tr>{% endif %}
+          {% if car.interior_color_2 %}<tr><td>Interior Color 2</td><td>{{ car.interior_color_2 }}</td></tr>{% endif %}
+          {% if car.stitching_color %}<tr><td>Stitching</td><td>{{ car.stitching_color }}</td></tr>{% endif %}
+          {% if car.seat_belt_color %}<tr><td>Seat Belts</td><td>{{ car.seat_belt_color }}</td></tr>{% endif %}
+          <tr><td>Price</td><td>{{ car.formatted_price() }}</td></tr>
+          {% if car.msrp %}
+          <tr><td>MSRP</td><td>{{ car.formatted_msrp() }}</td></tr>
+          {% endif %}
+        </table>
+      </div>
+
+      {% if car.description %}
+      <div class="description-section">
+        <h2 class="specs-title">About This Vehicle</h2>
+        <p>{{ car.description }}</p>
+      </div>
+      {% endif %}
+
+    </div>
+
+    <!-- RIGHT -->
+    <div class="detail-right">
+      <div class="detail-card">
+        <p class="detail-brand">{{ car.brand }}</p>
+        <h1 class="detail-title">{{ car.model }}</h1>
+        <p class="detail-year">
+          {{ car.year }} &middot; {{ car.car_type }}
+          {% if car.is_private_collection() %}&middot; Private Collection{% endif %}
+        </p>
+        <div class="detail-price">{{ car.formatted_price() if car.price else (car.private_listing_mode|listing_mode_label if car.is_private_collection() else car.formatted_price()) }}</div>
+
+        {% if car.is_private_collection() and (current_user.is_admin or car.owner_user_id == current_user.id) %}
+        <a href="{{ url_for('private_collection.chat', car_id=car.id) }}" class="btn-primary full-width" style="margin-bottom:0.8rem;text-align:center;">Private Chat</a>
+        {% endif %}
+
+        {% if car.is_private_collection() and car.private_listing_mode == 'LUXURY_AUCTION' and car.auction %}
+        <a href="{{ url_for('auctions.auction_detail', auction_id=car.auction.id) }}" class="btn-primary full-width" style="margin-bottom:0.8rem;text-align:center;">Open Auction</a>
+        {% elif car.is_private_collection() and car.private_listing_mode == 'FAST_AUCTION' and car.fast_auction %}
+        <a href="{{ url_for('fast_auctions.fast_auction_detail', fa_id=car.fast_auction.id) }}" class="btn-primary full-width" style="margin-bottom:0.8rem;text-align:center;">Open Fast Auction</a>
+        {% endif %}
+
+        <a href="{{ url_for('cars.market_analysis', car_id=car.id) }}"
+           class="btn-outline full-width market-analysis-cta">
+          Market Analysis
+        </a>
+
+        <div class="detail-tags">
+          <span class="tag">{{ car.fuel_type }}</span>
+          <span class="tag">{{ car.transmission }}</span>
+          {% if car.formatted_horsepower() %}<span class="tag">{{ car.formatted_horsepower() }}</span>{% endif %}
+          <span class="tag">{{ car.formatted_mileage() }}</span>
+          {% if car.drive_type %}<span class="tag">{{ car.drive_type }}</span>{% endif %}
+        </div>
+
+        {% if car.seller_name or car.seller_phone or car.seller_email %}
+        <div class="seller-box">
+          <h3>Seller Information</h3>
+          {% if car.seller_name %}<p><strong>Name:</strong> {{ car.seller_name }}</p>{% endif %}
+          {% if car.seller_phone %}<p><strong>Phone:</strong> <a href="tel:{{ car.seller_phone }}">{{ car.seller_phone }}</a></p>{% endif %}
+          {% if car.seller_email %}<p><strong>Email:</strong> <a href="mailto:{{ car.seller_email }}">{{ car.seller_email }}</a></p>{% endif %}
+        </div>
+        {% endif %}
+
+        <div class="inquiry-box">
+          <h3>Send an Inquiry</h3>
+          <form method="POST" action="{{ url_for('cars.send_inquiry', car_id=car.id) }}">
+            {{ form.hidden_tag() }}
+            <div class="form-group">
+              {{ form.name(placeholder='Your Name', class='form-input') }}
+            </div>
+            <div class="form-group">
+              {{ form.email(placeholder='Your Email', class='form-input') }}
+            </div>
+            <div class="form-group">
+              {{ form.phone(placeholder='Phone (optional)', class='form-input') }}
+            </div>
+            <div class="form-group">
+              {{ form.message(placeholder='I am interested in this vehicle...', class='form-input form-textarea', rows=4) }}
+            </div>
+            {{ form.submit(class='btn-primary full-width') }}
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  {% if related %}
+  <section class="related-section">
+    <h2 class="section-title">More from {{ car.brand }}</h2>
+    <div class="cars-grid">
+      {% for r in related %}
+      <a href="{{ url_for('private_collection.detail', car_id=r.id) if r.is_private_collection() else url_for('cars.car_detail', car_id=r.id) }}" class="car-card">
+        <div class="car-card-img">
+          {% if r.primary_image() %}
+          <img src="{{ url_for('static', filename='uploads/' + r.primary_image()) }}"
+               alt="{{ r.brand }} {{ r.model }}"
+               onerror="this.src='https://via.placeholder.com/400x260/1a1a1a/c9a84c?text=No+Image'"/>
+          {% else %}
+          <div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;color:var(--white-muted);">No Image</div>
+          {% endif %}
+          <span class="car-badge">{{ r.fuel_type }}</span>
+        </div>
+        <div class="car-card-body">
+          <div class="car-card-header">
+            <h3>{{ r.brand }} {{ r.model }}</h3>
+            <span class="car-price">{{ r.formatted_price() }}</span>
+          </div>
+          <div class="car-card-specs">
+            <span>{{ r.year }}</span>
+            <span>{{ r.formatted_mileage() }}</span>
+            <span>{{ r.transmission }}</span>
+          </div>
+        </div>
+      </a>
+      {% endfor %}
+    </div>
+  </section>
+  {% endif %}
+
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function setMainImage(thumb) {
+  document.getElementById('main-img').src = thumb.src;
+  document.querySelectorAll('.thumb').forEach(function(t) { t.classList.remove('active'); });
+  thumb.classList.add('active');
+}
+</script>
+{% endblock %}

@@ -1,0 +1,202 @@
+{% extends 'base.html' %}
+{% block title %}Monitor Fast Auction — {{ fa.car.brand }} {{ fa.car.model }}{% endblock %}
+
+{% block content %}
+{% set car = fa.car %}
+<div class="admin-page container">
+  <div class="admin-header">
+    <h1>⚡ Fast Auction: {{ car.year }} {{ car.brand }} {{ car.model }}</h1>
+    <div style="display:flex;gap:1rem;">
+      <a href="{{ url_for('fast_auctions.fast_auction_detail', fa_id=fa.id) }}"
+         class="btn-outline" target="_blank">Public Live View</a>
+      <a href="{{ url_for('admin.manage_fast_auctions') }}" class="btn-outline">← Back</a>
+    </div>
+  </div>
+
+  <!-- Stats -->
+  <div class="finance-stats" style="margin-bottom:2rem;">
+    <div class="finance-card" style="background:rgba(232,112,112,0.1);border-color:rgba(232,112,112,0.3);">
+      <span class="fc-label">Status</span>
+      <span class="fc-value" style="font-size:1.3rem;color:#e87070;" id="admin-status">{{ fa.status }}</span>
+    </div>
+    <div class="finance-card {% if fa.current_highest_bid %}green{% else %}gray{% endif %}">
+      <span class="fc-label">Current Highest Bid</span>
+      <span class="fc-value" id="admin-bid">{{ fa.display_bid() }}</span>
+    </div>
+    <div class="finance-card blue">
+      <span class="fc-label">Total Bids</span>
+      <span class="fc-value" id="admin-bid-count">{{ fa.bid_count() }}</span>
+    </div>
+    <div class="finance-card {% if fa.reserve_met() %}green{% else %}red{% endif %}">
+      <span class="fc-label">Reserve Price</span>
+      <span class="fc-value">{{ fa.currency_symbol() }}{{ '{:,}'.format(fa.reserve_price) }}</span>
+      <span class="fc-sub" id="admin-reserve-met">{% if fa.reserve_met() %}✓ Met{% else %}✗ Not Met{% endif %}</span>
+    </div>
+    <div class="finance-card gray">
+      <span class="fc-label">Countdown</span>
+      <span class="fc-value readable-countdown" id="admin-countdown" style="font-size:1.8rem;">
+        {% if fa.status == 'SOLD' %}Sold
+        {% elif fa.status == 'RESERVE_NOT_MET' %}Reserve Not Met
+        {% elif fa.status == 'CANCELLED' %}Cancelled
+        {% elif fa.status == 'ENDED' %}Auction Ended
+        {% else %}{{ fa.seconds_remaining()|round(0)|int }}s{% endif %}
+      </span>
+    </div>
+    {% if fa.commission_amount() %}
+    <div class="finance-card gold">
+      <span class="fc-label">Commission</span>
+      <span class="fc-value" style="font-size:1.1rem;">{{ fa.commission_amount() }}</span>
+    </div>
+    {% endif %}
+  </div>
+
+  <!-- Finalize Controls -->
+  {% if fa.status in ['ACTIVE', 'ENDED'] %}
+  <div class="admin-table-box" style="margin-bottom:2rem;border-color:rgba(232,112,112,0.3);">
+    <div class="admin-table-header">
+      <h2>⚡ Finalize Auction</h2>
+    </div>
+    <div style="padding:0 0 1rem;">
+      <p style="color:var(--white-muted);font-size:0.85rem;margin-bottom:1.2rem;">
+        Manually finalize the result. These actions are permanent.
+      </p>
+      <div style="display:flex;gap:1rem;flex-wrap:wrap;">
+        {% if fa.highest_bidder() %}
+        <form method="POST" action="{{ url_for('admin.finalize_fast_auction', fa_id=fa.id) }}"
+              onsubmit="return confirm('Mark as SOLD to {{ fa.highest_bidder().bidder_name }} for {{ fa.display_bid() }}?')">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+          <input type="hidden" name="action" value="sold"/>
+          <button type="submit" class="btn-primary">
+            ✓ Mark SOLD — {{ fa.display_bid() }} ({{ fa.highest_bidder().bidder_name }})
+          </button>
+        </form>
+        {% endif %}
+        <form method="POST" action="{{ url_for('admin.finalize_fast_auction', fa_id=fa.id) }}"
+              onsubmit="return confirm('Close as Reserve Not Met?')">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+          <input type="hidden" name="action" value="reserve_not_met"/>
+          <button type="submit" class="btn-outline">✗ Reserve Not Met</button>
+        </form>
+        <form method="POST" action="{{ url_for('admin.finalize_fast_auction', fa_id=fa.id) }}"
+              onsubmit="return confirm('Cancel this auction?')">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+          <input type="hidden" name="action" value="cancel"/>
+          <button type="submit" class="btn-danger">✗ Cancel Auction</button>
+        </form>
+      </div>
+    </div>
+  </div>
+  {% endif %}
+
+  {% if fa.status == 'SOLD' %}
+  <div class="finance-warning" style="background:rgba(39,174,96,0.08);border-color:rgba(39,174,96,0.3);margin-bottom:2rem;">
+    <strong style="color:#5dbb7c;">🏆 SOLD</strong> —
+    Winner: <strong>{{ fa.winner_name }}</strong> ({{ fa.winner_contact }}) at <strong>{{ fa.display_bid() }}</strong>
+  </div>
+  {% elif fa.status == 'RESERVE_NOT_MET' %}
+  <div class="finance-warning" style="margin-bottom:2rem;">
+    <strong>✗ Reserve Not Met</strong> — Auction closed without reaching reserve.
+  </div>
+  {% endif %}
+
+  <!-- Bid History -->
+  <div class="admin-table-box">
+    <div class="admin-table-header">
+      <h2>Bid History ({{ bids|length }})</h2>
+    </div>
+    {% if bids %}
+    <table class="admin-table full-table" id="admin-bid-table">
+      <thead>
+        <tr><th>Rank</th><th>Bidder</th><th>Contact</th><th>Amount</th><th>Time</th></tr>
+      </thead>
+      <tbody>
+        {% for bid in bids %}
+        <tr {% if loop.first %}style="background:rgba(232,112,112,0.07);"{% endif %}>
+          <td>
+            {% if loop.first %}
+              <span style="color:#e87070;font-weight:700;">#1 ⚡</span>
+            {% else %}
+              <span style="color:var(--white-muted);">#{{ loop.index }}</span>
+            {% endif %}
+          </td>
+          <td><strong>{{ bid.bidder_name }}</strong></td>
+          <td style="color:var(--white-muted);">{{ bid.bidder_contact }}</td>
+          <td><strong style="color:{% if loop.first %}#e87070{% else %}var(--white){% endif %};">
+            {{ bid.formatted_amount() }}
+          </strong></td>
+          <td style="font-size:0.8rem;color:var(--white-muted);">
+            {{ bid.bid_time.strftime('%b %d %H:%M:%S') }}
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+    {% else %}
+    <p style="padding:1.5rem;color:var(--white-muted);">No bids yet.</p>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Auto-refresh admin monitor every 2 seconds
+var FA_ID    = {{ fa.id }};
+var isEnded  = {{ 'true' if fa.status in ['SOLD','RESERVE_NOT_MET','CANCELLED','ENDED'] else 'false' }};
+var sym      = "{{ fa.currency_symbol() }}";
+var cdVal    = {{ fa.seconds_remaining()|round(1) }};
+var initialStatus = {{ fa.status|tojson }};
+
+function fmt(n) { return sym + parseInt(n).toLocaleString('en-US'); }
+function statusText(status) {
+  if (status === 'SOLD') return 'Sold';
+  if (status === 'RESERVE_NOT_MET') return 'Reserve Not Met';
+  if (status === 'CANCELLED') return 'Cancelled';
+  if (status === 'ENDED') return 'Auction Ended';
+  return 'Auction Ended';
+}
+function formatDuration(seconds) {
+  seconds = Math.max(0, Math.ceil(seconds));
+  var days = Math.floor(seconds / 86400);
+  var hours = Math.floor((seconds % 86400) / 3600);
+  var minutes = Math.floor((seconds % 3600) / 60);
+  var secs = seconds % 60;
+  var parts = [];
+  if (days) parts.push(days + 'd');
+  if (hours || days) parts.push(hours + 'h');
+  if (minutes || hours || days) parts.push(minutes + 'm');
+  parts.push(secs + 's');
+  return parts.join(' ');
+}
+
+setInterval(function() {
+  if (isEnded) return;
+  fetch('/fast-auctions/' + FA_ID + '/state')
+    .then(function(r) { return r.json(); })
+    .then(function(s) {
+      document.getElementById('admin-bid').textContent       = fmt(s.current_bid);
+      document.getElementById('admin-bid-count').textContent = s.bid_count;
+      document.getElementById('admin-status').textContent    = s.status;
+      document.getElementById('admin-countdown').textContent = formatDuration(s.seconds_left);
+      cdVal = s.seconds_left;
+      if (s.status in { 'ENDED':1,'SOLD':1,'RESERVE_NOT_MET':1,'CANCELLED':1 }) {
+        isEnded = true;
+        document.getElementById('admin-countdown').textContent = statusText(s.status);
+      }
+    });
+}, 2000);
+
+// Local smooth countdown
+setInterval(function() {
+  if (isEnded || cdVal <= 0) return;
+  cdVal = Math.max(0, cdVal - 0.1);
+  var el = document.getElementById('admin-countdown');
+  if (el) el.textContent = formatDuration(cdVal);
+}, 100);
+if (isEnded) {
+  document.getElementById('admin-countdown').textContent = statusText(initialStatus);
+} else {
+  document.getElementById('admin-countdown').textContent = formatDuration(cdVal);
+}
+</script>
+{% endblock %}

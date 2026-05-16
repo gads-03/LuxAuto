@@ -1,0 +1,78 @@
+{% extends 'base.html' %}
+{% block title %}Manage Fast Auctions — Admin{% endblock %}
+
+{% block content %}
+<div class="admin-page container">
+  <div class="admin-header">
+    <h1>⚡ Fast Live Auctions</h1>
+    <a href="{{ url_for('admin.dashboard') }}" class="btn-outline">← Dashboard</a>
+  </div>
+
+  {% if fast_auctions %}
+  <table class="admin-table full-table">
+    <thead>
+      <tr>
+        <th>Vehicle</th>
+        <th>Starting Bid</th>
+        <th>Current Bid</th>
+        <th>Bids</th>
+        <th>Countdown</th>
+        <th>Ends</th>
+        <th>Status</th>
+        <th>Actions</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for fa in fast_auctions %}
+      {% set car = fa.car %}
+      <tr>
+        <td><strong>{{ car.year }} {{ car.brand }} {{ car.model }}</strong></td>
+        <td>{{ fa.currency_symbol() }}{{ '{:,}'.format(fa.starting_bid) }}</td>
+        <td>
+          {% if fa.current_highest_bid %}
+            <strong style="color:#e87070;">{{ fa.display_bid() }}</strong>
+          {% else %}
+            <span style="color:var(--white-muted);">No bids</span>
+          {% endif %}
+        </td>
+        <td>{{ fa.bid_count() }}</td>
+        <td style="font-size:0.8rem;">{{ fa.bid_countdown }}s</td>
+        <td style="font-size:0.8rem;">{{ fa.end_time.strftime('%b %d, %H:%M') }}</td>
+        <td>
+          {% if fa.status == 'ACTIVE' %}
+            <span class="status-badge available" style="background:rgba(232,112,112,0.15);color:#e87070;">⚡ LIVE</span>
+          {% elif fa.status == 'SCHEDULED' %}
+            <span class="status-badge" style="background:rgba(41,128,185,0.15);color:#5ba4d4;">SCHEDULED</span>
+          {% elif fa.status == 'SOLD' %}
+            <span class="status-badge sold">SOLD</span>
+          {% elif fa.status == 'RESERVE_NOT_MET' %}
+            <span class="status-badge" style="background:rgba(192,57,43,0.15);color:#e87070;">UNSOLD</span>
+          {% elif fa.status == 'CANCELLED' %}
+            <span class="status-badge" style="color:var(--white-muted);">CANCELLED</span>
+          {% else %}
+            <span class="status-badge" style="color:var(--white-muted);">ENDED</span>
+          {% endif %}
+        </td>
+        <td>
+          <a href="{{ url_for('fast_auctions.fast_auction_detail', fa_id=fa.id) }}"
+             class="tbl-btn" target="_blank">Live View</a>
+          <a href="{{ url_for('admin.view_fast_auction', fa_id=fa.id) }}"
+             class="tbl-btn">Manage</a>
+          {% if fa.status == 'SCHEDULED' %}
+          <a href="{{ url_for('admin.setup_fast_auction', car_id=car.id) }}"
+             class="tbl-btn">Edit</a>
+          {% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <div class="no-results" style="padding:4rem 0;">
+    <h3>No fast auctions yet.</h3>
+    <p>Add a car with listing type "Auction" then set it up as a Fast Auction.</p>
+    <a href="{{ url_for('admin.add_car') }}" class="btn-primary" style="margin-top:1.5rem;display:inline-block;">+ Add Auction Listing</a>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

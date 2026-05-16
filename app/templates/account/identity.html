@@ -1,0 +1,64 @@
+{% extends 'base.html' %}
+{% block title %}Identity Documents - LuxAuto{% endblock %}
+
+{% block content %}
+<div class="admin-page container account-page">
+  <div class="admin-header">
+    <div>
+      <p class="section-tag">Account Panel</p>
+      <h1>Identity Documents</h1>
+    </div>
+    <a href="{{ url_for('account.dashboard') }}" class="btn-outline">Back to Account</a>
+  </div>
+
+  <div class="account-grid">
+    <section class="account-panel">
+      <p class="section-tag">Current Status</p>
+      {% if identity_document %}
+        <h2>{{ identity_document.label() }}</h2>
+        <p><span class="status-badge {{ identity_document.status }}">{{ identity_document.status }}</span></p>
+        {% if identity_document.rejection_reason %}
+          <p class="submission-note">{{ identity_document.rejection_reason }}</p>
+        {% endif %}
+        <div class="identity-image-pair">
+          <a href="{{ url_for('account.identity_document_file', document_id=identity_document.id, side='front') }}" target="_blank">
+            <img src="{{ url_for('account.identity_document_file', document_id=identity_document.id, side='front') }}" alt="Document front"/>
+            <span>Front</span>
+          </a>
+          <a href="{{ url_for('account.identity_document_file', document_id=identity_document.id, side='back') }}" target="_blank">
+            <img src="{{ url_for('account.identity_document_file', document_id=identity_document.id, side='back') }}" alt="Document back"/>
+            <span>Back</span>
+          </a>
+        </div>
+      {% else %}
+        <h2>No document submitted</h2>
+        <p class="submission-note">Upload a National ID, Passport, or International Driving License for admin approval.</p>
+      {% endif %}
+    </section>
+
+    <section class="account-panel">
+      <p class="section-tag">Upload or Replace</p>
+      <form method="POST" action="{{ url_for('account.identity') }}" enctype="multipart/form-data" class="identity-upload-form">
+        {{ form.hidden_tag() }}
+        <div class="form-group">
+          <label class="form-label">Document Type</label>
+          {{ form.document_type(class='form-input') }}
+        </div>
+        <div class="identity-upload-grid">
+          <label class="identity-upload-box">
+            <span>Front Image</span>
+            <small>Camera or gallery</small>
+            {{ form.front_image(class='identity-file-input', accept='image/*') }}
+          </label>
+          <label class="identity-upload-box">
+            <span>Back Image</span>
+            <small>Camera or gallery</small>
+            {{ form.back_image(class='identity-file-input', accept='image/*') }}
+          </label>
+        </div>
+        {{ form.submit(class='btn-primary full-width') }}
+      </form>
+    </section>
+  </div>
+</div>
+{% endblock %}

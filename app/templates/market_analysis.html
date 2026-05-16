@@ -1,0 +1,307 @@
+{% extends 'base.html' %}
+{% block title %}Market Analysis - {{ car.year }} {{ car.brand }} {{ car.model }}{% endblock %}
+
+{% block content %}
+{% set delta_class = 'flat' %}
+{% if analysis.delta is not none and analysis.delta > 0 %}
+  {% set delta_class = 'up' %}
+{% elif analysis.delta is not none and analysis.delta < 0 %}
+  {% set delta_class = 'down' %}
+{% endif %}
+
+<div class="market-page container">
+  <nav class="breadcrumb">
+    <a href="{{ url_for('cars.index') }}">Home</a> &rsaquo;
+    <a href="{{ url_for('cars.inventory') }}">Inventory</a> &rsaquo;
+    <a href="{{ url_for('cars.car_detail', car_id=car.id) }}">{{ car.brand }} {{ car.model }}</a> &rsaquo;
+    <span>Market Analysis</span>
+  </nav>
+
+  <section class="market-hero">
+    <div>
+      <p class="section-tag">LuxAuto Market Intelligence</p>
+      <h1>{{ car.year }} {{ car.brand }} {{ car.model }}</h1>
+      <p class="market-sub">Internal price movement from LuxAuto listings, sold cars, and auction activity.</p>
+      {% if analysis.is_limited %}
+      <p class="market-note">Limited model history detected. The chart still uses a valid model-year timeline and the available internal records.</p>
+      {% endif %}
+    </div>
+    <div class="market-hero-price">
+      <span>Lux Market Benchmark</span>
+      <strong>{{ analysis.benchmark_label }}</strong>
+      <small class="{{ delta_class }}">
+        {% if analysis.delta is not none %}
+          Selected car is {{ car.currency_symbol() }}{{ '{:,}'.format(analysis.delta|abs) }}
+          {% if analysis.delta > 0 %}above{% elif analysis.delta < 0 %}below{% else %}at{% endif %} benchmark
+        {% else %}
+          Awaiting more internal market data
+        {% endif %}
+      </small>
+    </div>
+  </section>
+
+  <section class="market-year-row">
+    <span>Model years for {{ car.brand }} {{ car.model }}</span>
+    <div>
+      {% for year in analysis.years %}
+      <span class="year-pill {% if year == car.year %}active{% endif %}">{{ year }}</span>
+      {% endfor %}
+    </div>
+  </section>
+
+  <section class="market-stat-grid">
+    <div class="market-stat"><span>For Sale</span><strong>{{ analysis.for_sale_count }}</strong></div>
+    <div class="market-stat"><span>Avg Asking</span><strong>{{ analysis.avg_asking_label }}</strong></div>
+    <div class="market-stat"><span>Sales Count</span><strong>{{ analysis.sales_count }}</strong></div>
+    <div class="market-stat"><span>Dollar Volume</span><strong>{{ analysis.dollar_volume_label }}</strong></div>
+    <div class="market-stat"><span>Lowest</span><strong>{{ analysis.lowest_label }}</strong></div>
+    <div class="market-stat"><span>Highest</span><strong>{{ analysis.highest_label }}</strong></div>
+  </section>
+
+  <section class="market-layout">
+    <div class="market-panel market-main-chart">
+      <div class="market-panel-head">
+        <div>
+          <p class="section-tag">Market Prices</p>
+          <h2>{{ car.brand }} {{ car.model }} movement</h2>
+        </div>
+        <div class="market-range-copy">
+          <span id="market-range-label">{{ analysis.record_count }} internal data point{{ 's' if analysis.record_count != 1 }}</span>
+        </div>
+      </div>
+
+      <div class="range-tabs" role="group" aria-label="Market time range">
+        <button type="button" data-range="1D">1D</button>
+        <button type="button" data-range="1W">1W</button>
+        <button type="button" data-range="1M">1M</button>
+        <button type="button" data-range="3M">3M</button>
+        <button type="button" data-range="5M">5M</button>
+        <button type="button" data-range="1Y">1Y</button>
+        <button type="button" data-range="5Y">5Y</button>
+        <button type="button" data-range="MAX" class="active">MAX</button>
+      </div>
+
+      <div class="market-chart-wrap">
+        <svg id="market-chart" class="market-chart" viewBox="0 0 1000 430" preserveAspectRatio="none" aria-label="Market movement chart"></svg>
+        <div class="market-empty" id="market-empty" hidden>No internal records in this selected range.</div>
+      </div>
+
+      <div class="market-legend">
+        <span><i class="sold"></i>Sold</span>
+        <span><i class="for-sale"></i>For Sale</span>
+        <span><i class="bid"></i>Bid Activity</span>
+        <span><i class="selected"></i>Selected Car</span>
+        <span><b></b>Moving Average</span>
+      </div>
+    </div>
+
+    <aside class="market-panel market-summary">
+      <p class="section-tag">Market Summary</p>
+      <h2>{{ car.brand }} {{ car.model }}</h2>
+      <div class="market-mini-value">
+        <span>LMB</span>
+        <strong>{{ analysis.benchmark_label }}</strong>
+        <em class="{{ 'up' if analysis.trend_pct >= 0 else 'down' }}">
+          {{ '+' if analysis.trend_pct > 0 else '' }}{{ analysis.trend_pct }}%
+        </em>
+      </div>
+      <svg id="mini-market-chart" class="mini-chart" viewBox="0 0 420 180" preserveAspectRatio="none"></svg>
+      <div class="position-meter">
+        <span>Below Market</span>
+        <div><i style="left: {{ analysis.position_pct }}%;"></i></div>
+        <span>Premium</span>
+      </div>
+      <p class="market-copy">
+        This car is positioned at {{ analysis.position_pct }}% of the current internal price range for comparable data.
+      </p>
+    </aside>
+  </section>
+
+  <section class="market-panel">
+    <div class="market-panel-head">
+      <div>
+        <p class="section-tag">Recent Internal Signals</p>
+        <h2>Comparable records</h2>
+      </div>
+      <a href="{{ url_for('cars.inventory', brand=car.brand, model=car.model) }}" class="btn-outline">View Matching Inventory</a>
+    </div>
+    <div class="market-records">
+      {% for record in analysis.records[:8] %}
+      <div class="market-record {% if record.is_selected %}selected{% endif %}">
+        <span class="record-status {{ record.status.lower().replace(' ', '-') }}">{{ record.status }}</span>
+        <strong>{{ record.year }} {{ record.brand }} {{ record.model }}</strong>
+        <span>{{ car.currency_symbol() }}{{ '{:,}'.format(record.price) }}</span>
+        <small>{{ record.date.strftime('%b %d, %Y') }} &middot; {{ record.label }}</small>
+      </div>
+      {% else %}
+      <p class="no-results">No market records available yet.</p>
+      {% endfor %}
+    </div>
+  </section>
+</div>
+
+<script id="market-data" type="application/json">{{ analysis.chart_payload|tojson }}</script>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function() {
+  var payload = JSON.parse(document.getElementById('market-data').textContent);
+  var chart = document.getElementById('market-chart');
+  var mini = document.getElementById('mini-market-chart');
+  var empty = document.getElementById('market-empty');
+  var rangeLabel = document.getElementById('market-range-label');
+  var buttons = document.querySelectorAll('.range-tabs button');
+  var svgNS = 'http://www.w3.org/2000/svg';
+  var ranges = {
+    '1D': 1,
+    '1W': 7,
+    '1M': 30,
+    '3M': 91,
+    '5M': 152,
+    '1Y': 365,
+    '5Y': 1826
+  };
+
+  function parseDate(value) {
+    var parts = value.split('-').map(Number);
+    return new Date(parts[0], parts[1] - 1, parts[2], 12, 0, 0);
+  }
+
+  function addDays(date, days) {
+    var copy = new Date(date.getTime());
+    copy.setDate(copy.getDate() + days);
+    return copy;
+  }
+
+  function fmtMoney(value) {
+    return payload.currency + Math.round(value).toLocaleString('en-US');
+  }
+
+  function fmtDate(date) {
+    return date.toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' });
+  }
+
+  function shortDate(date) {
+    return date.toLocaleDateString('en-US', { month: 'short', year: 'numeric' });
+  }
+
+  function clearSvg(svg) {
+    while (svg.firstChild) svg.removeChild(svg.firstChild);
+  }
+
+  function node(name, attrs, text) {
+    var el = document.createElementNS(svgNS, name);
+    Object.keys(attrs || {}).forEach(function(key) { el.setAttribute(key, attrs[key]); });
+    if (text !== undefined) el.textContent = text;
+    return el;
+  }
+
+  function rangeStart(rangeKey) {
+    var today = parseDate(payload.today);
+    var start = parseDate(payload.model_start);
+    if (rangeKey !== 'MAX') {
+      start = new Date(Math.max(start.getTime(), addDays(today, -ranges[rangeKey]).getTime()));
+    }
+    if (start > today) start = parseDate(payload.model_start);
+    return { start: start, today: today };
+  }
+
+  function movingAverage(points) {
+    var ordered = points.slice().sort(function(a, b) { return a.dateObj - b.dateObj; });
+    return ordered.map(function(point, index) {
+      var slice = ordered.slice(Math.max(0, index - 4), index + 1);
+      var avg = slice.reduce(function(sum, item) { return sum + item.price; }, 0) / slice.length;
+      return Object.assign({}, point, { price: avg });
+    });
+  }
+
+  function render(svg, options) {
+    clearSvg(svg);
+    var range = rangeStart(options.range);
+    var allPoints = payload.points.map(function(point) {
+      return Object.assign({}, point, { dateObj: parseDate(point.date) });
+    });
+    var visible = allPoints.filter(function(point) {
+      return point.dateObj >= range.start && point.dateObj <= range.today;
+    });
+    var anchorPoints = visible.length ? visible : allPoints.filter(function(point) { return point.selected; });
+    var prices = anchorPoints.map(function(point) { return point.price; });
+    if (!prices.length) prices = [0, 1];
+    var minPrice = Math.min.apply(null, prices);
+    var maxPrice = Math.max.apply(null, prices);
+    if (minPrice === maxPrice) {
+      var pad = Math.max(10000, Math.round(maxPrice * 0.08));
+      minPrice = Math.max(0, minPrice - pad);
+      maxPrice = maxPrice + pad;
+    }
+    var w = options.width, h = options.height;
+    var left = options.left, right = options.right, top = options.top, bottom = options.bottom;
+    var plotW = right - left, plotH = bottom - top;
+    var timeSpan = Math.max(1, range.today - range.start);
+    var priceSpan = Math.max(1, maxPrice - minPrice);
+
+    function x(date) { return left + ((date - range.start) / timeSpan) * plotW; }
+    function y(price) { return bottom - ((price - minPrice) / priceSpan) * plotH; }
+
+    [0, 0.25, 0.5, 0.75, 1].forEach(function(tick) {
+      var yy = top + tick * plotH;
+      svg.appendChild(node('line', { x1: left, y1: yy, x2: right, y2: yy, class: 'grid-line' }));
+      if (!options.mini) {
+        svg.appendChild(node('text', { x: right + 20, y: yy + 6, class: 'chart-label' }, fmtMoney(maxPrice - tick * priceSpan)));
+      }
+    });
+    [0, 0.25, 0.5, 0.75, 1].forEach(function(tick) {
+      var xx = left + tick * plotW;
+      svg.appendChild(node('line', { x1: xx, y1: top, x2: xx, y2: bottom, class: 'grid-line vertical' }));
+      if (!options.mini) {
+        svg.appendChild(node('text', { x: xx - 28, y: bottom + 36, class: 'chart-label' }, shortDate(new Date(range.start.getTime() + tick * timeSpan))));
+      }
+    });
+    svg.appendChild(node('rect', { x: left, y: top, width: plotW, height: plotH, class: 'plot-border' }));
+
+    var avgPoints = movingAverage(visible);
+    if (avgPoints.length === 1) {
+      var single = avgPoints[0];
+      svg.appendChild(node('line', { x1: left, y1: y(single.price), x2: right, y2: y(single.price), class: 'market-average-line ghost' }));
+    } else if (avgPoints.length > 1) {
+      var d = avgPoints.map(function(point, index) {
+        return (index ? 'L' : 'M') + ' ' + x(point.dateObj).toFixed(1) + ' ' + y(point.price).toFixed(1);
+      }).join(' ');
+      svg.appendChild(node('path', { d: d, class: 'market-average-line' }));
+    }
+
+    visible.forEach(function(point) {
+      var dot = node('circle', {
+        cx: x(point.dateObj).toFixed(1),
+        cy: y(point.price).toFixed(1),
+        r: point.selected ? (options.mini ? 5 : 7) : (options.mini ? 3 : 5),
+        class: 'market-dot ' + point.status.toLowerCase().replace(' ', '-') + (point.selected ? ' selected' : '')
+      });
+      dot.appendChild(node('title', {}, fmtDate(point.dateObj) + ' - ' + point.status + ' - ' + fmtMoney(point.price)));
+      svg.appendChild(dot);
+    });
+
+    if (!options.mini) {
+      var startText = fmtDate(range.start);
+      var endText = fmtDate(range.today);
+      svg.appendChild(node('text', { x: left, y: h - 12, class: 'axis-caption' }, startText));
+      svg.appendChild(node('text', { x: right - 120, y: h - 12, class: 'axis-caption' }, endText));
+      rangeLabel.textContent = visible.length + ' internal data point' + (visible.length === 1 ? '' : 's') + ' shown';
+      empty.hidden = visible.length !== 0;
+    }
+  }
+
+  function draw(rangeKey) {
+    buttons.forEach(function(button) { button.classList.toggle('active', button.dataset.range === rangeKey); });
+    render(chart, { range: rangeKey, width: 1000, height: 430, left: 78, right: 875, top: 42, bottom: 330 });
+    render(mini, { range: rangeKey, width: 420, height: 180, left: 26, right: 390, top: 22, bottom: 154, mini: true });
+  }
+
+  buttons.forEach(function(button) {
+    button.addEventListener('click', function() { draw(button.dataset.range); });
+  });
+  draw('MAX');
+})();
+</script>
+{% endblock %}

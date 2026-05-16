@@ -1,0 +1,13 @@
+{% extends 'base.html' %}
+{% block title %}Email Verified - LuxAuto{% endblock %}
+
+{% block content %}
+<div class="auth-page">
+  <div class="auth-card">
+    <div class="auth-logo">LUX<span>AUTO</span></div>
+    <h1>Email Verified</h1>
+    <p>Your account is active now. You can log in and continue browsing LuxAuto.</p>
+    <a href="{{ url_for('auth.login') }}" class="btn-primary full-width" style="display:block;text-align:center;">Continue to Login</a>
+  </div>
+</div>
+{% endblock %}

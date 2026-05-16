@@ -1,0 +1,282 @@
+{% extends 'base.html' %}
+{% block title %}{{ auction.car.brand }} {{ auction.car.model }} Auction — LuxAuto{% endblock %}
+
+{% block content %}
+{% set car = auction.car %}
+<div class="detail-page container">
+
+  <nav class="breadcrumb">
+    <a href="{{ url_for('cars.index') }}">Home</a> &rsaquo;
+    <a href="{{ url_for('auctions.auction_list') }}">Auctions</a> &rsaquo;
+    <span>{{ car.brand }} {{ car.model }}</span>
+  </nav>
+
+  <div class="detail-layout">
+
+    <!-- LEFT: Gallery + Specs -->
+    <div class="detail-left">
+
+      {% if car.primary_image() %}
+      <div class="gallery">
+        <div class="gallery-main">
+          <img id="main-img" src="{{ url_for('static', filename='uploads/' + car.primary_image()) }}"
+               alt="{{ car.brand }} {{ car.model }}"/>
+        </div>
+        {% if car.images or car.thumbnail_filename %}
+        <div class="gallery-thumbs">
+          {% if car.thumbnail_filename %}
+          <img src="{{ url_for('static', filename='uploads/' + car.thumbnail_filename) }}"
+               alt="Main thumbnail"
+               class="thumb active"
+               onclick="setMainImage(this)"/>
+          {% endif %}
+          {% for image in car.images %}
+          <img src="{{ url_for('static', filename='uploads/' + image.filename) }}"
+               alt="Image {{ loop.index }}"
+               class="thumb {% if not car.thumbnail_filename and loop.first %}active{% endif %}"
+               onclick="setMainImage(this)"/>
+          {% endfor %}
+        </div>
+        {% endif %}
+      </div>
+      {% else %}
+      <div class="gallery">
+        <div class="gallery-main no-img"><span>No Images Available</span></div>
+      </div>
+      {% endif %}
+
+      <!-- Vehicle Specs -->
+      <div class="specs-section">
+        <h2 class="specs-title">Vehicle Specifications</h2>
+        <table class="specs-table">
+          <tr><td>Brand</td><td>{{ car.brand }}</td></tr>
+          <tr><td>Model</td><td>{{ car.model }}</td></tr>
+          <tr><td>Year</td><td>{{ car.year }}</td></tr>
+          <tr><td>Type</td><td>{{ car.car_type }}</td></tr>
+          <tr><td>Mileage</td><td>{{ car.formatted_mileage() }}</td></tr>
+          <tr><td>Transmission</td><td>{{ car.transmission }}</td></tr>
+          <tr><td>Drive Type</td><td>{{ car.drive_type or '—' }}</td></tr>
+          <tr><td>Fuel Type</td><td>{{ car.fuel_type }}</td></tr>
+          <tr><td>Exterior Color</td><td>{{ car.exterior_color or '—' }}</td></tr>
+          <tr><td>Interior Color</td><td>{{ car.interior_color or '—' }}</td></tr>
+          {% if car.factory_exterior_color %}<tr><td>Factory Paint</td><td>{{ car.factory_exterior_color }}</td></tr>{% endif %}
+          {% if car.carbon_fiber_exposure %}<tr><td>Carbon Fiber</td><td>{{ car.carbon_fiber_exposure }}</td></tr>{% endif %}
+          {% if car.interior_material %}<tr><td>Interior Material</td><td>{{ car.interior_material }}</td></tr>{% endif %}
+          {% if car.seat_type %}<tr><td>Seats</td><td>{{ car.seat_type }}</td></tr>{% endif %}
+          {% if car.interior_color_2 %}<tr><td>Interior Color 2</td><td>{{ car.interior_color_2 }}</td></tr>{% endif %}
+          {% if car.stitching_color %}<tr><td>Stitching</td><td>{{ car.stitching_color }}</td></tr>{% endif %}
+          {% if car.seat_belt_color %}<tr><td>Seat Belts</td><td>{{ car.seat_belt_color }}</td></tr>{% endif %}
+          {% if car.vin %}<tr><td>VIN</td><td style="font-family:monospace;letter-spacing:1px;">{{ car.vin }}</td></tr>{% endif %}
+          {% if car.chassis_number %}<tr><td>Chassis No.</td><td>{{ car.chassis_number }}</td></tr>{% endif %}
+          {% if car.engine_number %}<tr><td>Engine No.</td><td>{{ car.engine_number }}</td></tr>{% endif %}
+        </table>
+      </div>
+
+      {% if car.description %}
+      <div class="description-section">
+        <h2 class="specs-title">About This Vehicle</h2>
+        <p>{{ car.description }}</p>
+      </div>
+      {% endif %}
+
+      <!-- Bid History -->
+      {% if bids %}
+      <div class="specs-section">
+        <h2 class="specs-title">Bid History <span style="font-size:0.85rem;font-family:var(--font-sans);color:var(--white-muted);">({{ bids|length }} bids)</span></h2>
+        <table class="specs-table">
+          <tr>
+            <td><strong>Bidder</strong></td>
+            <td><strong>Amount</strong></td>
+            <td><strong>Time</strong></td>
+          </tr>
+          {% for bid in bids %}
+          <tr {% if loop.first %}style="background:rgba(201,168,76,0.07);"{% endif %}>
+            <td>
+              {{ bid.bidder_name }}
+              {% if loop.first %}<span style="color:var(--gold);font-size:0.7rem;margin-left:0.4rem;">&#9650; HIGHEST</span>{% endif %}
+            </td>
+            <td style="color:{% if loop.first %}var(--gold){% else %}var(--white){% endif %};font-weight:{% if loop.first %}600{% else %}400{% endif %};">
+              {{ bid.formatted_amount() }}
+            </td>
+            <td style="color:var(--white-muted);font-size:0.8rem;">{{ bid.bid_time.strftime('%b %d, %H:%M') }}</td>
+          </tr>
+          {% endfor %}
+        </table>
+      </div>
+      {% endif %}
+
+    </div>
+
+    <!-- RIGHT: Auction Info + Bid Form -->
+    <div class="detail-right">
+      <div class="detail-card">
+        <p class="detail-brand">{{ car.brand }}</p>
+        <h1 class="detail-title">{{ car.model }}</h1>
+        <p class="detail-year">{{ car.year }} &middot; {{ car.car_type }}</p>
+
+        <!-- Auction Status Badge -->
+        <div class="auction-status-badge-large status-{{ auction.status.lower() }}">
+          {% if auction.status == 'ACTIVE' %}&#9679; Live Auction
+          {% elif auction.status == 'SCHEDULED' %}&#9679; Scheduled
+          {% elif auction.status == 'SOLD' %}&#10003; Sold at Auction
+          {% elif auction.status == 'RESERVE_NOT_MET' %}&#10007; Reserve Not Met
+          {% elif auction.status == 'CANCELLED' %}&#10007; Cancelled
+          {% else %}Ended{% endif %}
+        </div>
+
+        <!-- Current Bid Display -->
+        <div class="auction-detail-bid-box">
+          <div class="adb-item">
+            <span class="adb-label">
+              {% if auction.current_highest_bid %}Current Highest Bid{% else %}Starting Bid{% endif %}
+            </span>
+            <span class="adb-value">{{ auction.display_bid() }}</span>
+          </div>
+          <div class="adb-item">
+            <span class="adb-label">Min. Increment</span>
+            <span class="adb-value" style="font-size:1.2rem;">{{ auction.currency_symbol() }}{{ '{:,}'.format(auction.minimum_increment) }}</span>
+          </div>
+          <div class="adb-item">
+            <span class="adb-label">Total Bids</span>
+            <span class="adb-value" style="font-size:1.2rem;">{{ auction.bid_count() }}</span>
+          </div>
+        </div>
+
+        <!-- Auction Timing -->
+        <div class="auction-timing">
+          <div class="timing-row">
+            <span class="timing-label">Start</span>
+            <span class="timing-value">{{ auction.start_time.strftime('%b %d, %Y %H:%M') }}</span>
+          </div>
+          <div class="timing-row">
+            <span class="timing-label">End</span>
+            <span class="timing-value">{{ auction.end_time.strftime('%b %d, %Y %H:%M') }}</span>
+          </div>
+        </div>
+
+        <!-- Countdown -->
+        {% if auction.status == 'ACTIVE' %}
+        <div class="auction-countdown" id="countdown"
+             data-end="{{ auction.end_time.strftime('%Y-%m-%dT%H:%M:%S') }}">
+          <span class="countdown-label">Time Remaining</span>
+          <div class="countdown-display readable-countdown" id="countdown-display">Loading...</div>
+        </div>
+        {% endif %}
+
+        <!-- Winner info for ended auctions -->
+        {% if auction.status == 'SOLD' and auction.winner_name %}
+        <div class="auction-winner-box">
+          <p class="winner-label">&#127942; Auction Winner</p>
+          <p class="winner-name">{{ auction.winner_name }}</p>
+          <p style="color:var(--gold);font-weight:600;font-size:1.1rem;">{{ auction.display_bid() }}</p>
+        </div>
+        {% elif auction.status == 'RESERVE_NOT_MET' %}
+        <div class="auction-reserve-box">
+          <p>This auction ended without meeting the reserve price.</p>
+        </div>
+        {% endif %}
+
+        <!-- BID FORM -->
+        {% if auction.accepting_bids() %}
+        <div class="inquiry-box" style="margin-top:1.5rem;">
+          <h3>Place Your Bid</h3>
+          <p style="font-size:0.8rem;color:var(--white-muted);margin-bottom:1rem;">
+            Minimum next bid: <strong style="color:var(--gold);">{{ auction.currency_symbol() }}{{ '{:,}'.format(auction.next_minimum_bid()) }}</strong>
+          </p>
+          <form method="POST" action="{{ url_for('auctions.auction_detail', auction_id=auction.id) }}">
+  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+            <div class="form-group">
+              <input type="text" name="bidder_name" class="form-input" placeholder="Your Full Name" required/>
+            </div>
+            <div class="form-group">
+              <input type="text" name="bidder_contact" class="form-input" placeholder="Phone or Email" required/>
+            </div>
+            <div class="form-group">
+              <div class="price-input-wrap">
+                <span class="currency-symbol">{{ auction.currency_symbol() }}</span>
+                <input type="text" id="bid-display" class="form-input price-with-symbol"
+                       placeholder="{{ '{:,}'.format(auction.next_minimum_bid()) }}" autocomplete="off"/>
+                <input type="hidden" name="bid_amount" id="bid-amount-hidden"/>
+              </div>
+            </div>
+            <button type="submit" class="btn-primary full-width" style="margin-top:0.5rem;">
+              &#9650; Place Bid
+            </button>
+          </form>
+        </div>
+        {% elif auction.status == 'SCHEDULED' %}
+        <div class="auction-not-open-box">
+          <p>Bidding opens on <strong>{{ auction.start_time.strftime('%B %d, %Y at %H:%M') }}</strong></p>
+        </div>
+        {% endif %}
+
+        <!-- Seller Contact -->
+        {% if car.seller_name or car.seller_phone %}
+        <div class="seller-box" style="margin-top:1rem;">
+          <h3>Seller Information</h3>
+          {% if car.seller_name %}<p><strong>Name:</strong> {{ car.seller_name }}</p>{% endif %}
+          {% if car.seller_phone %}<p><strong>Phone:</strong> <a href="tel:{{ car.seller_phone }}">{{ car.seller_phone }}</a></p>{% endif %}
+          {% if car.seller_email %}<p><strong>Email:</strong> <a href="mailto:{{ car.seller_email }}">{{ car.seller_email }}</a></p>{% endif %}
+        </div>
+        {% endif %}
+
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Gallery
+function setMainImage(thumb) {
+  document.getElementById('main-img').src = thumb.src;
+  document.querySelectorAll('.thumb').forEach(t => t.classList.remove('active'));
+  thumb.classList.add('active');
+}
+
+// Bid amount comma formatting
+var bidDisplay = document.getElementById('bid-display');
+var bidHidden  = document.getElementById('bid-amount-hidden');
+if (bidDisplay) {
+  bidDisplay.addEventListener('input', function() {
+    var raw = this.value.replace(/[^0-9]/g, '');
+    this.value = raw ? parseInt(raw).toLocaleString('en-US') : '';
+    bidHidden.value = raw;
+  });
+}
+
+// Countdown timer
+function formatDuration(seconds) {
+  seconds = Math.max(0, Math.ceil(seconds));
+  var days = Math.floor(seconds / 86400);
+  var hours = Math.floor((seconds % 86400) / 3600);
+  var minutes = Math.floor((seconds % 3600) / 60);
+  var secs = seconds % 60;
+  var parts = [];
+  if (days) parts.push(days + 'd');
+  if (hours || days) parts.push(hours + 'h');
+  if (minutes || hours || days) parts.push(minutes + 'm');
+  parts.push(secs + 's');
+  return parts.join(' ');
+}
+
+var countdownEl = document.getElementById('countdown-display');
+var endData     = document.getElementById('countdown');
+if (countdownEl && endData) {
+  var endTime = new Date(endData.dataset.end);
+  function updateCountdown() {
+    var now  = new Date();
+    var diff = endTime - now;
+    if (diff <= 0) {
+      countdownEl.textContent = 'Auction Ended';
+      countdownEl.style.color = 'var(--white-muted)';
+      return;
+    }
+    countdownEl.textContent = formatDuration(diff / 1000);
+  }
+  updateCountdown();
+  setInterval(updateCountdown, 1000);
+}
+</script>
+{% endblock %}

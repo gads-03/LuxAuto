@@ -1,0 +1,189 @@
+{% extends 'base.html' %}
+{% block title %}LuxAuto — Premium Car Dealership{% endblock %}
+
+{% block content %}
+
+<!-- HERO -->
+<section class="hero">
+  <div class="hero-overlay"></div>
+  <div class="hero-content">
+    <p class="hero-tagline">The Art of Driving</p>
+    <h1 class="hero-title">Discover Your<br/><span>Perfect Vehicle</span></h1>
+    <p class="hero-sub">Handpicked luxury and performance cars for the discerning driver.</p>
+    <div class="hero-actions">
+      <a href="{{ url_for('cars.inventory') }}" class="btn-primary">Browse Inventory</a>
+      <a href="#featured" class="btn-outline">View Brands</a>
+    </div>
+  </div>
+  <div class="hero-scroll">
+    <span>Scroll</span>
+    <div class="scroll-line"></div>
+  </div>
+</section>
+
+<!-- STATS BAR -->
+<section class="stats-bar">
+  <div class="stat">
+    <span class="stat-num">500+</span>
+    <span class="stat-label">Vehicles Listed</span>
+  </div>
+  <div class="stat">
+    <span class="stat-num">12+</span>
+    <span class="stat-label">Premium Brands</span>
+  </div>
+  <div class="stat">
+    <span class="stat-num">98%</span>
+    <span class="stat-label">Client Satisfaction</span>
+  </div>
+  <div class="stat">
+    <span class="stat-num">24/7</span>
+    <span class="stat-label">Expert Support</span>
+  </div>
+</section>
+
+<!-- QUICK FILTER -->
+<section class="quick-filter-section">
+  <div class="container">
+    <div class="quick-filter-box">
+      <h2>Find Your Car</h2>
+      <form action="{{ url_for('cars.inventory') }}" method="GET" class="quick-filter-form">
+        <input type="text" name="brand" placeholder="Brand (e.g. BMW)" class="qf-input"/>
+        <input type="text" name="model" placeholder="Model (e.g. M5)" class="qf-input"/>
+        <input type="number" name="price_max" placeholder="Max Price" class="qf-input"/>
+        <button type="submit" class="btn-primary">Search</button>
+      </form>
+    </div>
+  </div>
+</section>
+
+<!-- FEATURED BRANDS -->
+<section class="featured-section" id="featured">
+  <div class="container">
+    <div class="section-header">
+      <p class="section-tag">Luxury Marques</p>
+      <h2 class="section-title">Featured Brands</h2>
+    </div>
+
+    <div class="brand-grid" id="brand-grid">
+      {% for brand in featured_brands %}
+      <a href="{{ url_for('cars.inventory', brand=brand.query) }}"
+         class="brand-tile {% if loop.index > 5 %}brand-extra{% endif %}"
+         aria-label="Browse {{ brand.name }} inventory">
+        <span class="brand-logo" style="--brand-tone: {{ brand.tone }};">
+          <svg viewBox="0 0 120 120" role="img" aria-label="{{ brand.name }} logo">
+            <circle cx="60" cy="60" r="47"></circle>
+            <path d="M26 74 C39 91, 81 91, 94 74"></path>
+            <path d="M30 45 C43 28, 77 28, 90 45"></path>
+            <text x="60" y="68">{{ brand.mark }}</text>
+          </svg>
+        </span>
+        <span class="brand-name">{{ brand.name }}</span>
+      </a>
+      {% endfor %}
+    </div>
+    <div class="center-btn">
+      <button type="button" class="btn-outline" id="brand-toggle">Show All Brands</button>
+    </div>
+  </div>
+</section>
+
+<!-- WHY US -->
+<section class="why-section">
+  <div class="container">
+    <div class="section-header">
+      <p class="section-tag">Why LuxAuto</p>
+      <h2 class="section-title">The LuxAuto Difference</h2>
+    </div>
+    <div class="why-grid">
+      <div class="why-card">
+        <div class="why-icon">&#10022;</div>
+        <h3>Verified Listings</h3>
+        <p>Every vehicle is thoroughly vetted and verified before it reaches our platform.</p>
+      </div>
+      <div class="why-card">
+        <div class="why-icon">&#9673;</div>
+        <h3>Premium Selection</h3>
+        <p>Only the finest marques and models make it into the LuxAuto collection.</p>
+      </div>
+      <div class="why-card">
+        <div class="why-icon">&#10023;</div>
+        <h3>Expert Guidance</h3>
+        <p>Our specialists are available to guide you to your perfect vehicle.</p>
+      </div>
+      <div class="why-card">
+        <div class="why-icon">&#9670;</div>
+        <h3>Secure Transactions</h3>
+        <p>Protected buyer-seller communication and secure contact handling.</p>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- ── LOCATION & CONTACT FLOATING BUTTON ── -->
+<button class="location-fab" id="location-fab" onclick="toggleLocationCard()" title="Our Location & Contact">
+  &#9679;
+</button>
+
+<div class="location-card" id="location-card">
+  <button class="location-card-close" onclick="toggleLocationCard()">&times;</button>
+  <div class="location-card-header">
+    <span class="location-card-icon">&#9679;</span>
+    <h3>Visit Us</h3>
+  </div>
+  <div class="location-card-body">
+    <div class="location-row">
+      <span class="lc-icon">&#9632;</span>
+      <div>
+        <p class="lc-label">Address</p>
+        <p class="lc-value">Beirut, Dbayeh, Main Street<br/>Near ABC Dbayeh</p>
+      </div>
+    </div>
+    <div class="location-row">
+      <span class="lc-icon">&#9993;</span>
+      <div>
+        <p class="lc-label">Email</p>
+        <a href="mailto:luxauto@gmail.com" class="lc-value">luxauto@gmail.com</a>
+      </div>
+    </div>
+    <div class="location-row">
+      <span class="lc-icon">&#9990;</span>
+      <div>
+        <p class="lc-label">Phone</p>
+        <a href="tel:+96181019596" class="lc-value">+961 81 01 95 96</a>
+      </div>
+    </div>
+  </div>
+</div>
+
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function toggleLocationCard() {
+  var card = document.getElementById('location-card');
+  var fab  = document.getElementById('location-fab');
+  card.classList.toggle('open');
+  fab.classList.toggle('active');
+}
+// Close when clicking outside
+document.addEventListener('click', function(e) {
+  var card = document.getElementById('location-card');
+  var fab  = document.getElementById('location-fab');
+  if (card && fab && card.classList.contains('open')) {
+    if (!card.contains(e.target) && !fab.contains(e.target)) {
+      card.classList.remove('open');
+      fab.classList.remove('active');
+    }
+  }
+});
+
+var brandToggle = document.getElementById('brand-toggle');
+var brandGrid = document.getElementById('brand-grid');
+if (brandToggle && brandGrid) {
+  brandToggle.addEventListener('click', function() {
+    brandGrid.classList.toggle('show-all');
+    brandToggle.textContent = brandGrid.classList.contains('show-all') ? 'Show Less' : 'Show All Brands';
+  });
+}
+</script>
+{% endblock %}

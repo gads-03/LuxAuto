@@ -1,0 +1,645 @@
+{% extends 'base.html' %}
+{% block title %}⚡ {{ fa.car.brand }} {{ fa.car.model }} — Fast Auction{% endblock %}
+
+{% block content %}
+{% set car = fa.car %}
+<div class="detail-page container">
+
+  <nav class="breadcrumb">
+    <a href="{{ url_for('cars.index') }}">Home</a> &rsaquo;
+    <a href="{{ url_for('fast_auctions.fast_auction_list') }}">Fast Auctions</a> &rsaquo;
+    <span>{{ car.brand }} {{ car.model }}</span>
+  </nav>
+
+  <div class="detail-layout">
+
+    <!-- LEFT: Gallery + Specs + Bid History -->
+    <div class="detail-left">
+
+      {% if car.primary_image() %}
+      <div class="gallery">
+        <div class="gallery-main">
+          <img id="main-img" src="{{ url_for('static', filename='uploads/' + car.primary_image()) }}"
+               alt="{{ car.brand }} {{ car.model }}"/>
+        </div>
+        {% if car.images or car.thumbnail_filename %}
+        <div class="gallery-thumbs">
+          {% if car.thumbnail_filename %}
+          <img src="{{ url_for('static', filename='uploads/' + car.thumbnail_filename) }}"
+               alt="Main thumbnail"
+               class="thumb active"
+               onclick="setMainImage(this)"/>
+          {% endif %}
+          {% for image in car.images %}
+          <img src="{{ url_for('static', filename='uploads/' + image.filename) }}"
+               alt="img {{ loop.index }}"
+               class="thumb {% if not car.thumbnail_filename and loop.first %}active{% endif %}"
+               onclick="setMainImage(this)"/>
+          {% endfor %}
+        </div>
+        {% endif %}
+      </div>
+      {% else %}
+      <div class="gallery">
+        <div class="gallery-main no-img"><span>No Images Available</span></div>
+      </div>
+      {% endif %}
+
+      <!-- Specs -->
+      <div class="specs-section">
+        <h2 class="specs-title">Vehicle Specifications</h2>
+        <table class="specs-table">
+          <tr><td>Brand</td><td>{{ car.brand }}</td></tr>
+          <tr><td>Model</td><td>{{ car.model }}</td></tr>
+          <tr><td>Year</td><td>{{ car.year }}</td></tr>
+          <tr><td>Type</td><td>{{ car.car_type }}</td></tr>
+          <tr><td>Mileage</td><td>{{ car.formatted_mileage() }}</td></tr>
+          <tr><td>Transmission</td><td>{{ car.transmission }}</td></tr>
+          <tr><td>Drive Type</td><td>{{ car.drive_type or '—' }}</td></tr>
+          <tr><td>Fuel Type</td><td>{{ car.fuel_type }}</td></tr>
+          <tr><td>Exterior Color</td><td>{{ car.exterior_color or '—' }}</td></tr>
+          <tr><td>Interior Color</td><td>{{ car.interior_color or '—' }}</td></tr>
+          {% if car.factory_exterior_color %}<tr><td>Factory Paint</td><td>{{ car.factory_exterior_color }}</td></tr>{% endif %}
+          {% if car.carbon_fiber_exposure %}<tr><td>Carbon Fiber</td><td>{{ car.carbon_fiber_exposure }}</td></tr>{% endif %}
+          {% if car.interior_material %}<tr><td>Interior Material</td><td>{{ car.interior_material }}</td></tr>{% endif %}
+          {% if car.seat_type %}<tr><td>Seats</td><td>{{ car.seat_type }}</td></tr>{% endif %}
+          {% if car.interior_color_2 %}<tr><td>Interior Color 2</td><td>{{ car.interior_color_2 }}</td></tr>{% endif %}
+          {% if car.stitching_color %}<tr><td>Stitching</td><td>{{ car.stitching_color }}</td></tr>{% endif %}
+          {% if car.seat_belt_color %}<tr><td>Seat Belts</td><td>{{ car.seat_belt_color }}</td></tr>{% endif %}
+          {% if car.vin %}<tr><td>VIN</td><td style="font-family:monospace;letter-spacing:1px;">{{ car.vin }}</td></tr>{% endif %}
+          {% if car.chassis_number %}<tr><td>Chassis No.</td><td>{{ car.chassis_number }}</td></tr>{% endif %}
+          {% if car.engine_number %}<tr><td>Engine No.</td><td>{{ car.engine_number }}</td></tr>{% endif %}
+        </table>
+      </div>
+
+      {% if car.description %}
+      <div class="description-section">
+        <h2 class="specs-title">About This Vehicle</h2>
+        <p>{{ car.description }}</p>
+      </div>
+      {% endif %}
+
+      <!-- Live Bid History Feed -->
+      <div class="specs-section">
+        <h2 class="specs-title">Live Bid Feed</h2>
+        <div id="bid-feed" class="fast-bid-feed">
+          {% for bid in bids %}
+          <div class="fast-bid-row {% if loop.first %}top-bid{% endif %}">
+            <span class="fbr-name">{{ bid.bidder_name }}{% if loop.first %} &#9650;{% endif %}</span>
+            <span class="fbr-amount">{{ bid.formatted_amount() }}</span>
+            <span class="fbr-time">{{ bid.bid_time.strftime('%H:%M:%S') }}</span>
+          </div>
+          {% else %}
+          <p id="no-bids-msg" style="color:var(--white-muted);font-size:0.85rem;padding:1rem 0;">No bids yet. Be the first!</p>
+          {% endfor %}
+        </div>
+      </div>
+
+    </div>
+
+    <!-- RIGHT: Live Bidding Panel -->
+    <div class="detail-right">
+      <div class="detail-card fast-auction-panel" id="auction-panel">
+
+        <div style="display:flex;align-items:center;gap:0.7rem;margin-bottom:0.5rem;">
+          <span class="fast-live-badge-inline" id="status-badge">
+            {% if fa.status == 'ACTIVE' %}⚡ LIVE{% elif fa.status == 'SCHEDULED' %}SCHEDULED{% else %}{{ fa.status }}{% endif %}
+          </span>
+          <p class="detail-brand" style="margin:0;">{{ car.brand }}</p>
+        </div>
+
+        <h1 class="detail-title">{{ car.model }}</h1>
+        <p class="detail-year">{{ car.year }} &middot; {{ car.car_type }}</p>
+
+        <!-- LIVE PRICE DISPLAY -->
+        <div class="fast-price-box">
+          <p class="fast-price-label">Current Highest Bid</p>
+          <div class="fast-current-price" id="live-price">{{ fa.display_bid() }}</div>
+          <p class="fast-next-label">Next minimum bid:
+            <strong id="live-next-bid">{{ fa.currency_symbol() }}{{ '{:,}'.format(fa.next_minimum_bid()) }}</strong>
+          </p>
+          <div class="fast-bid-count">
+            <span id="live-bid-count">{{ fa.bid_count() }}</span> bid{{ 's' if fa.bid_count() != 1 }}
+          </div>
+        </div>
+
+        <!-- COUNTDOWN TIMER -->
+        <div class="fast-countdown-box" id="countdown-box">
+          <p class="countdown-label">⏱ Time Remaining</p>
+          <div class="fast-countdown-display readable-countdown" id="live-countdown">
+            {% if fa.status == 'SOLD' %}Sold
+            {% elif fa.status == 'RESERVE_NOT_MET' %}Reserve Not Met
+            {% elif fa.status == 'CANCELLED' %}Cancelled
+            {% elif fa.status == 'ENDED' %}Auction Ended
+            {% else %}{{ fa.seconds_remaining()|round(0)|int }}s{% endif %}
+          </div>
+          <div class="fast-progress-bar">
+            <div class="fast-progress-fill" id="progress-fill"></div>
+          </div>
+        </div>
+
+        <!-- WINNER BOX (shown when ended) -->
+        <div id="winner-box" style="display:none;" class="auction-winner-box">
+          <p class="winner-label">🏆 Auction Ended</p>
+          <p class="winner-name" id="winner-name"></p>
+          <p id="winner-amount" style="color:var(--gold);font-weight:600;font-size:1.2rem;"></p>
+        </div>
+
+        <!-- BIDDER INFO (persisted in localStorage) -->
+        <div id="bidder-setup" class="fast-bidder-setup">
+          <h3 style="margin-bottom:0.8rem;">Your Bidder Info</h3>
+          <div class="form-group">
+            <input type="text" id="bidder-name" class="form-input"
+                   placeholder="Your Full Name" autocomplete="name"/>
+          </div>
+          <div class="form-group">
+            <input type="text" id="bidder-contact" class="form-input"
+                   placeholder="Phone or Email" autocomplete="tel"/>
+          </div>
+          <button type="button" class="btn-outline" style="font-size:0.75rem;padding:0.5rem 1rem;"
+                  onclick="saveBidderInfo()">Save Info</button>
+          <p id="bidder-saved-msg" style="display:none;color:#5dbb7c;font-size:0.75rem;margin-top:0.4rem;">✓ Saved</p>
+        </div>
+
+        <!-- BID ACTIONS -->
+        <div id="bid-actions" class="fast-bid-actions">
+
+          <!-- Error/success message -->
+          <div id="bid-message" style="display:none;" class="fast-bid-message"></div>
+
+          <!-- Quick Bid -->
+          <button type="button" id="quick-bid-btn" class="fast-quick-bid-btn" onclick="placeQuickBid()">
+            ⚡ Quick Bid
+            <span id="quick-bid-amount" class="qb-amount"></span>
+          </button>
+
+          <!-- Custom Bid -->
+          <div class="fast-custom-bid-row">
+            <div class="price-input-wrap" style="flex:1;">
+              <span class="currency-symbol" id="custom-sym">{{ fa.currency_symbol() }}</span>
+              <input type="text" id="custom-bid-input" class="form-input price-with-symbol"
+                     placeholder="Custom amount" autocomplete="off"/>
+            </div>
+            <button type="button" id="custom-bid-btn" class="btn-primary" style="padding:0.8rem 1.2rem;white-space:nowrap;"
+                    onclick="placeCustomBid()">Place Bid</button>
+          </div>
+
+        </div>
+
+        <!-- AUCTION DETAILS -->
+        <div class="auction-timing" style="margin-top:1rem;">
+          <div class="timing-row">
+            <span class="timing-label">Starting Bid</span>
+            <span class="timing-value">{{ fa.currency_symbol() }}{{ '{:,}'.format(fa.starting_bid) }}</span>
+          </div>
+          <div class="timing-row">
+            <span class="timing-label">Min Increment</span>
+            <span class="timing-value">{{ fa.currency_symbol() }}{{ '{:,}'.format(fa.minimum_increment) }}</span>
+          </div>
+          <div class="timing-row">
+            <span class="timing-label">Bid Countdown</span>
+            <span class="timing-value">{{ fa.bid_countdown }} seconds</span>
+          </div>
+          <div class="timing-row">
+            <span class="timing-label">Started</span>
+            <span class="timing-value">{{ fa.start_time.strftime('%b %d, %H:%M') }}</span>
+          </div>
+        </div>
+
+        {% if car.seller_phone or car.seller_email %}
+        <div class="seller-box" style="margin-top:1rem;">
+          <h3>Seller Info</h3>
+          {% if car.seller_phone %}<p><strong>Phone:</strong> <a href="tel:{{ car.seller_phone }}">{{ car.seller_phone }}</a></p>{% endif %}
+          {% if car.seller_email %}<p><strong>Email:</strong> <a href="mailto:{{ car.seller_email }}">{{ car.seller_email }}</a></p>{% endif %}
+        </div>
+        {% endif %}
+
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+var FA_ID = {{ fa.id }};
+var POLL_INTERVAL = 900;
+var countdownMax = Math.max(1, {{ fa.countdown_total_seconds()|round(1) }});
+var sym = {{ fa.currency_symbol()|tojson }};
+var currentNextBid = {{ fa.next_minimum_bid() }};
+var countdownVal = {{ fa.seconds_remaining()|round(1) }};
+var initialStatus = {{ fa.status|tojson }};
+var isEnded = {{ 'true' if fa.status in ['ENDED','SOLD','RESERVE_NOT_MET','CANCELLED'] else 'false' }};
+var isActive = {{ 'true' if fa.status == 'ACTIVE' else 'false' }};
+var bidInFlight = false;
+var pollTimer = null;
+var lastCountdownTick = performance.now();
+
+var els = {
+  quickBtn: document.getElementById('quick-bid-btn'),
+  quickBidAmount: document.getElementById('quick-bid-amount'),
+  customBtn: document.getElementById('custom-bid-btn'),
+  customBidInput: document.getElementById('custom-bid-input'),
+  bidderName: document.getElementById('bidder-name'),
+  bidderContact: document.getElementById('bidder-contact'),
+  bidderSaved: document.getElementById('bidder-saved-msg'),
+  bidMessage: document.getElementById('bid-message'),
+  livePrice: document.getElementById('live-price'),
+  liveNextBid: document.getElementById('live-next-bid'),
+  liveBidCount: document.getElementById('live-bid-count'),
+  liveCountdown: document.getElementById('live-countdown'),
+  progressFill: document.getElementById('progress-fill'),
+  bidFeed: document.getElementById('bid-feed'),
+  bidActions: document.getElementById('bid-actions'),
+  statusBadge: document.getElementById('status-badge'),
+  winnerBox: document.getElementById('winner-box'),
+  winnerName: document.getElementById('winner-name'),
+  winnerAmount: document.getElementById('winner-amount')
+};
+
+function fmt(n) {
+  n = parseInt(n, 10) || 0;
+  return sym + n.toLocaleString('en-US');
+}
+
+function statusText(status) {
+  if (status === 'SOLD') return 'Sold';
+  if (status === 'RESERVE_NOT_MET') return 'Reserve Not Met';
+  if (status === 'CANCELLED') return 'Cancelled';
+  if (status === 'ENDED') return 'Auction Ended';
+  return 'Auction Ended';
+}
+
+function formatDuration(seconds) {
+  seconds = Math.max(0, Math.ceil(seconds));
+  var days = Math.floor(seconds / 86400);
+  var hours = Math.floor((seconds % 86400) / 3600);
+  var minutes = Math.floor((seconds % 3600) / 60);
+  var secs = seconds % 60;
+  var parts = [];
+  if (days) parts.push(days + 'd');
+  if (hours || days) parts.push(hours + 'h');
+  if (minutes || hours || days) parts.push(minutes + 'm');
+  parts.push(secs + 's');
+  return parts.join(' ');
+}
+
+function setEndedCountdown(status) {
+  els.liveCountdown.textContent = statusText(status);
+  els.liveCountdown.style.color = 'var(--white-dim)';
+  els.liveCountdown.classList.remove('pulse-red');
+  els.progressFill.style.width = '0%';
+  els.progressFill.style.background = 'var(--white-muted)';
+}
+
+function syncBidControls() {
+  var disabled = bidInFlight || isEnded || !isActive;
+  els.quickBtn.disabled = disabled;
+  els.customBtn.disabled = disabled;
+}
+
+function renderQuickButton() {
+  els.quickBtn.innerHTML = '⚡ Quick Bid <span id="quick-bid-amount" class="qb-amount"></span>';
+  els.quickBidAmount = document.getElementById('quick-bid-amount');
+  els.quickBidAmount.textContent = fmt(currentNextBid);
+  syncBidControls();
+}
+
+renderQuickButton();
+
+// ── Bidder info from sessionStorage ──────────────────────────────
+function saveBidderInfo() {
+  var name = els.bidderName.value.trim();
+  var contact = els.bidderContact.value.trim();
+  if (name && contact) {
+    sessionStorage.setItem('bidder_name', name);
+    sessionStorage.setItem('bidder_contact', contact);
+    els.bidderSaved.style.display = 'block';
+    setTimeout(function() {
+      els.bidderSaved.style.display = 'none';
+    }, 2000);
+  }
+}
+
+(function() {
+  var n = sessionStorage.getItem('bidder_name');
+  var c = sessionStorage.getItem('bidder_contact');
+  if (n) els.bidderName.value = n;
+  if (c) els.bidderContact.value = c;
+})();
+
+// ── Custom bid input formatting ───────────────────────────────────
+els.customBidInput.addEventListener('input', function() {
+  var raw = this.value.replace(/[^0-9]/g, '');
+  this.value = raw ? parseInt(raw).toLocaleString('en-US') : '';
+});
+
+els.customBidInput.addEventListener('keydown', function(e) {
+  if (e.key === 'Enter') {
+    e.preventDefault();
+    placeCustomBid();
+  }
+});
+
+// ── Show message ──────────────────────────────────────────────────
+function showMsg(text, isError) {
+  els.bidMessage.textContent = text;
+  els.bidMessage.className = 'fast-bid-message ' + (isError ? 'msg-error' : 'msg-success');
+  els.bidMessage.style.display = 'block';
+  clearTimeout(showMsg.timer);
+  showMsg.timer = setTimeout(function() {
+    els.bidMessage.style.display = 'none';
+  }, isError ? 4500 : 2200);
+}
+
+function fetchJSON(url, options) {
+  options = options || {};
+  var controller = window.AbortController ? new AbortController() : null;
+  var timeout = setTimeout(function() {
+    if (controller) controller.abort();
+  }, options.timeout || 8000);
+
+  var fetchOptions = {
+    method: options.method || 'GET',
+    headers: options.headers || {},
+    body: options.body,
+    credentials: 'same-origin',
+    cache: 'no-store'
+  };
+  if (controller) fetchOptions.signal = controller.signal;
+
+  return fetch(url, fetchOptions)
+    .then(function(response) {
+      return response.text().then(function(text) {
+        var data = {};
+        if (text) {
+          try {
+            data = JSON.parse(text);
+          } catch (e) {
+            throw { message: 'Server returned an invalid response.' };
+          }
+        }
+        if (!response.ok || data.ok === false) {
+          throw { message: data.error || ('Request failed with status ' + response.status) };
+        }
+        return data;
+      });
+    })
+    .then(function(data) {
+      clearTimeout(timeout);
+      return data;
+    }, function(error) {
+      clearTimeout(timeout);
+      if (error && error.name === 'AbortError') {
+        throw { message: 'Request timed out. Please try again.' };
+      }
+      throw error;
+    });
+}
+
+// ── Update UI from state ──────────────────────────────────────────
+function updateUI(state) {
+  currentNextBid = state.next_bid;
+  els.livePrice.textContent = fmt(state.current_bid);
+  els.liveNextBid.textContent = fmt(state.next_bid);
+  els.liveBidCount.textContent = state.bid_count;
+  renderQuickButton();
+
+  countdownVal = state.seconds_left;
+  countdownMax = Math.max(1, state.seconds_total || countdownMax);
+  renderCountdown(countdownVal);
+
+  renderBidFeed(state.bids || []);
+  renderStatus(state);
+}
+
+function renderBidFeed(bids) {
+  els.bidFeed.textContent = '';
+  if (!bids.length) {
+    var empty = document.createElement('p');
+    empty.id = 'no-bids-msg';
+    empty.style.cssText = 'color:var(--white-muted);font-size:0.85rem;padding:1rem 0;';
+    empty.textContent = 'No bids yet. Be the first!';
+    els.bidFeed.appendChild(empty);
+    return;
+  }
+
+  bids.forEach(function(b, i) {
+    var row = document.createElement('div');
+    var name = document.createElement('span');
+    var amount = document.createElement('span');
+    var time = document.createElement('span');
+
+    row.className = 'fast-bid-row' + (i === 0 ? ' top-bid' : '');
+    name.className = 'fbr-name';
+    amount.className = 'fbr-amount';
+    time.className = 'fbr-time';
+    name.textContent = b.name + (i === 0 ? ' ▲' : '');
+    amount.textContent = fmt(b.amount);
+    time.textContent = b.time;
+
+    row.appendChild(name);
+    row.appendChild(amount);
+    row.appendChild(time);
+    els.bidFeed.appendChild(row);
+  });
+}
+
+function renderStatus(state) {
+  if (state.status === 'ENDED' || state.status === 'SOLD' || state.status === 'RESERVE_NOT_MET') {
+    endAuction(state);
+  } else if (state.status === 'ACTIVE') {
+    isActive = true;
+    els.statusBadge.textContent = '⚡ LIVE';
+    els.statusBadge.className = 'fast-live-badge-inline live';
+  } else if (state.status === 'SCHEDULED') {
+    isActive = false;
+    els.statusBadge.textContent = 'SCHEDULED';
+  }
+  syncBidControls();
+}
+
+function renderCountdown(secs) {
+  if (isEnded) {
+    setEndedCountdown(initialStatus);
+    return;
+  }
+  els.liveCountdown.textContent = formatDuration(secs);
+  var pct = Math.min(100, (secs / countdownMax) * 100);
+  els.progressFill.style.width = pct + '%';
+  if (secs <= 5) {
+    els.liveCountdown.style.color = '#e87070';
+    els.progressFill.style.background = '#e87070';
+    els.liveCountdown.classList.add('pulse-red');
+  } else if (secs <= 15) {
+    els.liveCountdown.style.color = '#e2c47a';
+    els.progressFill.style.background = '#e2c47a';
+    els.liveCountdown.classList.remove('pulse-red');
+  } else {
+    els.liveCountdown.style.color = 'var(--white)';
+    els.progressFill.style.background = 'var(--gold)';
+    els.liveCountdown.classList.remove('pulse-red');
+  }
+}
+
+function endAuction(state) {
+  isEnded = true;
+  isActive = false;
+  clearInterval(pollTimer);
+  setEndedCountdown(state.status);
+  els.bidActions.style.display = 'none';
+  els.bidMessage.style.display = 'none';
+  if (state.status === 'SOLD') {
+    els.statusBadge.textContent = '✓ SOLD';
+    els.statusBadge.className = 'fast-live-badge-inline sold';
+    els.winnerBox.style.display = 'block';
+    els.winnerName.textContent = state.highest_bidder;
+    els.winnerAmount.textContent = fmt(state.current_bid);
+  } else if (state.status === 'RESERVE_NOT_MET') {
+    els.statusBadge.textContent = '✗ RESERVE NOT MET';
+    els.statusBadge.className = 'fast-live-badge-inline ended';
+    els.winnerBox.style.display = 'block';
+    els.winnerName.textContent = 'Auction ended — reserve price not reached.';
+    els.winnerAmount.textContent = '';
+  } else {
+    els.statusBadge.textContent = 'ENDED';
+    els.statusBadge.className = 'fast-live-badge-inline ended';
+  }
+  syncBidControls();
+}
+
+// ── Polling ───────────────────────────────────────────────────────
+function pollState() {
+  if (isEnded || bidInFlight) return;
+  fetchJSON('/fast-auctions/' + FA_ID + '/state')
+    .then(function(state) { updateUI(state); })
+    .catch(function(error) {
+      if (window.console) console.debug('Fast auction poll skipped:', error.message || error);
+    });
+}
+
+function countdownLoop(now) {
+  if (!isEnded) {
+    var delta = (now - lastCountdownTick) / 1000;
+    countdownVal = Math.max(0, countdownVal - delta);
+    renderCountdown(countdownVal);
+  }
+  lastCountdownTick = now;
+  requestAnimationFrame(countdownLoop);
+}
+requestAnimationFrame(countdownLoop);
+
+// Start polling
+if (!isEnded) {
+  renderCountdown(countdownVal);
+  pollTimer = setInterval(pollState, POLL_INTERVAL);
+  pollState();
+} else {
+  setEndedCountdown(initialStatus);
+  els.bidActions.style.display = 'none';
+}
+
+// ── Bid submission ────────────────────────────────────────────────
+function getBidderInfo() {
+  var name = els.bidderName.value.trim() || sessionStorage.getItem('bidder_name') || '';
+  var contact = els.bidderContact.value.trim() || sessionStorage.getItem('bidder_contact') || '';
+  if (!name || !contact) {
+    showMsg('Please enter your name and contact info above first.', true);
+    els.bidderName.focus();
+    return null;
+  }
+  sessionStorage.setItem('bidder_name', name);
+  sessionStorage.setItem('bidder_contact', contact);
+  return { name: name, contact: contact };
+}
+
+function setBiddingBusy(isBusy) {
+  bidInFlight = isBusy;
+  if (isBusy) {
+    els.quickBtn.disabled = true;
+    els.customBtn.disabled = true;
+    els.quickBtn.textContent = 'Placing...';
+    els.customBtn.textContent = 'Placing...';
+  } else {
+    renderQuickButton();
+    els.customBtn.textContent = 'Place Bid';
+    syncBidControls();
+  }
+}
+
+function submitBid(amount) {
+  if (bidInFlight) return;
+  if (!isActive) {
+    showMsg('This auction is not live yet.', true);
+    return;
+  }
+
+  var info = getBidderInfo();
+  if (!info) return;
+
+  amount = parseInt(amount, 10);
+  if (!amount) {
+    showMsg('Please enter a bid amount.', true);
+    return;
+  }
+
+  setBiddingBusy(true);
+  fetchJSON('/fast-auctions/' + FA_ID + '/bid', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', 'X-CSRFToken': getCSRF() },
+    body: JSON.stringify({
+      bidder_name: info.name,
+      bidder_contact: info.contact,
+      amount: amount
+    })
+  })
+  .then(function(data) {
+    showMsg('✓ Bid of ' + fmt(amount) + ' placed!', false);
+    if (data.state) {
+      try {
+        updateUI(data.state);
+      } catch (e) {
+        if (window.console) console.error('Fast auction UI update failed:', e);
+      }
+    }
+    els.customBidInput.value = '';
+    els.livePrice.classList.add('price-flash');
+    setTimeout(function() { els.livePrice.classList.remove('price-flash'); }, 600);
+    setTimeout(pollState, 150);
+  })
+  .catch(function(error) {
+    showMsg((error && error.message) || 'Connection problem. Please try again.', true);
+  })
+  .then(function() {
+    setBiddingBusy(false);
+  });
+}
+
+function placeQuickBid() {
+  submitBid(currentNextBid);
+}
+
+function placeCustomBid() {
+  var raw = els.customBidInput.value.replace(/[^0-9]/g, '');
+  var amount = parseInt(raw);
+  if (!amount) { showMsg('Please enter a bid amount.', true); return; }
+  submitBid(amount);
+}
+
+// ── CSRF token helper ─────────────────────────────────────────────
+function getCSRF() {
+  var el = document.querySelector('meta[name="csrf-token"]');
+  if (el) return el.getAttribute('content');
+  // Fallback: read from cookie
+  var match = document.cookie.match(/csrf_token=([^;]+)/);
+  return match ? match[1] : '';
+}
+
+// ── Gallery ───────────────────────────────────────────────────────
+function setMainImage(thumb) {
+  document.getElementById('main-img').src = thumb.src;
+  document.querySelectorAll('.thumb').forEach(function(t) { t.classList.remove('active'); });
+  thumb.classList.add('active');
+}
+</script>
+{% endblock %}

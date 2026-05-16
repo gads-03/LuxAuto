@@ -1,0 +1,13 @@
+{
+  "name": "luxauto-importer",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Reusable Playwright scraper that imports car listings into a local LuxAuto backend.",
+  "scripts": {
+    "install-browsers": "playwright install chromium",
+    "import": "node import-car.js"
+  },
+  "dependencies": {
+    "playwright": "^1.48.0"
+  }
+}

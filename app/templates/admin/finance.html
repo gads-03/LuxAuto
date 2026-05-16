@@ -1,0 +1,188 @@
+{% extends 'base.html' %}
+{% block title %}Financial Analysis — LuxAuto Admin{% endblock %}
+
+{% block content %}
+<div class="admin-page container">
+  <div class="admin-header">
+    <h1>Financial Analysis</h1>
+    <a href="{{ url_for('admin.manage_cars') }}" class="btn-outline">← Listings</a>
+  </div>
+
+  <!-- TOP STAT CARDS -->
+  <div class="finance-stats">
+    <div class="finance-card green">
+      <span class="fc-label">Total Revenue (Sold)</span>
+      <span class="fc-value">${{ '{:,}'.format(total_revenue) }}</span>
+      <span class="fc-sub">{{ sold_cars|length }} cars sold</span>
+    </div>
+    <div class="finance-card red">
+      <span class="fc-label">Total Cost (Sold)</span>
+      <span class="fc-value">${{ '{:,}'.format(total_cost_sold) }}</span>
+      <span class="fc-sub">Dealer cost of sold cars</span>
+    </div>
+    <div class="finance-card gold">
+      <span class="fc-label">Net Profit (Realized)</span>
+      <span class="fc-value">${{ '{:,}'.format(total_profit) }}</span>
+      {% if total_cost_sold > 0 %}
+      <span class="fc-sub">{{ ((total_profit / total_cost_sold) * 100) | round(1) }}% margin</span>
+      {% endif %}
+    </div>
+    <div class="finance-card blue">
+      <span class="fc-label">Potential Profit</span>
+      <span class="fc-value">${{ '{:,}'.format(potential_profit) }}</span>
+      <span class="fc-sub">From {{ avail_cars|length }} available cars</span>
+    </div>
+    <div class="finance-card purple">
+      <span class="fc-label">Inventory Value</span>
+      <span class="fc-value">${{ '{:,}'.format(inventory_value) }}</span>
+      <span class="fc-sub">Selling price of stock</span>
+    </div>
+    <div class="finance-card gray">
+      <span class="fc-label">Capital Invested</span>
+      <span class="fc-value">${{ '{:,}'.format(inventory_cost) }}</span>
+      <span class="fc-sub">Dealer cost of stock</span>
+    </div>
+    <div class="finance-card green">
+      <span class="fc-label">Private Commissions</span>
+      <span class="fc-value">${{ '{:,}'.format(private_commission_total) }}</span>
+      <span class="fc-sub">5% from {{ private_sold_cars|length }} private sale{{ 's' if private_sold_cars|length != 1 }}</span>
+    </div>
+  </div>
+
+  <!-- PROFIT BREAKDOWN TABLE -->
+  {% if profit_breakdown %}
+  <div class="admin-table-box" style="margin-top:2.5rem;">
+    <div class="admin-table-header">
+      <h2>Profit Breakdown — Sold Cars</h2>
+    </div>
+    <table class="admin-table full-table">
+      <thead>
+        <tr>
+          <th>Vehicle</th>
+          <th>Dealer Cost</th>
+          <th>Sold For</th>
+          <th>Profit</th>
+          <th>Margin %</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for row in profit_breakdown %}
+        <tr>
+          <td><strong>{{ row.car }}</strong></td>
+          <td>{{ row.symbol }}{{ '{:,}'.format(row.cost) }}</td>
+          <td>{{ row.symbol }}{{ '{:,}'.format(row.price) }}</td>
+          <td>
+            <span style="color:{% if row.profit >= 0 %}#5dbb7c{% else %}#e87070{% endif %};font-weight:500;">
+              {{ row.symbol }}{{ '{:,}'.format(row.profit) }}
+            </span>
+          </td>
+          <td>
+            <span class="margin-badge {% if row.margin >= 20 %}high{% elif row.margin >= 10 %}mid{% else %}low{% endif %}">
+              {{ row.margin }}%
+            </span>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% endif %}
+
+  <!-- MISSING DEALER COST WARNING -->
+  {% if missing_cost %}
+  <div class="finance-warning" style="margin-top:2rem;">
+    <strong>&#9888; Missing Dealer Cost:</strong>
+    {{ missing_cost|length }} listing(s) have no dealer cost entered —
+    {% for c in missing_cost %}
+      <a href="{{ url_for('admin.edit_car', car_id=c.id) }}">{{ c.brand }} {{ c.model }}</a>{% if not loop.last %}, {% endif %}
+    {% endfor %}
+    . Add dealer cost to improve profit calculations.
+  </div>
+  {% endif %}
+
+  <!-- AVAILABLE INVENTORY WITH POTENTIAL PROFIT -->
+  {% if avail_cars %}
+  <div class="admin-table-box" style="margin-top:2.5rem;">
+    <div class="admin-table-header">
+      <h2>Available Inventory — Potential Profits</h2>
+    </div>
+    <table class="admin-table full-table">
+      <thead>
+        <tr>
+          <th>Vehicle</th>
+          <th>Dealer Cost</th>
+          <th>Asking Price</th>
+          <th>Potential Profit</th>
+          <th>Actions</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for car in avail_cars %}
+        <tr>
+          <td><strong>{{ car.year }} {{ car.brand }} {{ car.model }}</strong></td>
+          <td>
+            {% if car.dealer_cost %}
+              {{ car.formatted_dealer_cost() }}
+            {% else %}
+              <span style="color:#e87070;font-size:0.75rem;">Not set</span>
+            {% endif %}
+          </td>
+          <td>{{ car.formatted_price() }}</td>
+          <td>
+            {% if car.profit() is not none %}
+              <span style="color:{% if car.profit() >= 0 %}#5dbb7c{% else %}#e87070{% endif %};font-weight:500;">
+                {{ car.currency_symbol() }}{{ '{:,}'.format(car.profit()) }}
+              </span>
+            {% else %}
+              <span style="color:var(--white-muted);">—</span>
+            {% endif %}
+          </td>
+          <td>
+            <a href="{{ url_for('admin.edit_car', car_id=car.id) }}" class="tbl-btn">Edit</a>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% endif %}
+
+  {% if private_sold_cars %}
+  <div class="admin-table-box" style="margin-top:2.5rem;">
+    <div class="admin-table-header">
+      <h2>Private Collection Commissions</h2>
+      <a href="{{ url_for('admin.private_collection_requests', status='approved') }}">View Private Collection</a>
+    </div>
+    <table class="admin-table full-table">
+      <thead>
+        <tr>
+          <th>Vehicle</th>
+          <th>Owner</th>
+          <th>Sale Basis</th>
+          <th>LuxAuto Commission</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for car in private_sold_cars %}
+        <tr>
+          <td><strong>{{ car.year }} {{ car.brand }} {{ car.model }}</strong></td>
+          <td>{{ car.owner.username if car.owner else 'Unknown' }}</td>
+          <td>
+            {% if car.auction and car.auction.current_highest_bid %}
+              {{ car.auction.display_bid() }}
+            {% elif car.fast_auction and car.fast_auction.current_highest_bid %}
+              {{ car.fast_auction.display_bid() }}
+            {% else %}
+              {{ car.formatted_price() }}
+            {% endif %}
+          </td>
+          <td><span style="color:#5dbb7c;">{{ car.formatted_private_commission() }}</span></td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+  {% endif %}
+
+</div>
+{% endblock %}

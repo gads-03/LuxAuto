@@ -1,0 +1,56 @@
+{% extends 'base.html' %}
+{% block title %}My Private Collection Submissions - LuxAuto{% endblock %}
+
+{% block content %}
+<div class="admin-page container">
+  <div class="admin-header">
+    <div>
+      <p class="section-tag">Private Collection</p>
+      <h1>My Submissions</h1>
+    </div>
+    <a href="{{ url_for('private_collection.submit_car') }}" class="btn-primary">Submit Another Car</a>
+  </div>
+
+  {% if cars %}
+  <div class="collection-submission-grid">
+    {% for car in cars %}
+    <article class="submission-card">
+      <div class="submission-card-img">
+        {% if car.primary_image() %}
+        <img src="{{ url_for('static', filename='uploads/' + car.primary_image()) }}" alt="{{ car.brand }} {{ car.model }}"/>
+        {% else %}
+        <div class="no-img-placeholder">No Image</div>
+        {% endif %}
+      </div>
+      <div class="submission-card-body">
+        <div>
+          <p class="section-tag">{{ car.private_listing_mode|listing_mode_label }}</p>
+          <h2>{{ car.year }} {{ car.brand }} {{ car.model }}</h2>
+        </div>
+        <div class="submission-meta">
+          <span class="status-badge {{ car.approval_status }}">{{ car.approval_status }}</span>
+          {% if car.is_sold %}<span class="status-badge sold">Sold</span>{% endif %}
+          {% if car.formatted_private_commission() %}<span class="private-commission">{{ car.formatted_private_commission() }}</span>{% endif %}
+        </div>
+        {% if car.rejection_reason %}
+        <p class="submission-note">{{ car.rejection_reason }}</p>
+        {% endif %}
+        <div class="submission-actions">
+          {% if car.approval_status == 'approved' %}
+          <a href="{{ url_for('private_collection.detail', car_id=car.id) }}" class="tbl-btn">View</a>
+          {% endif %}
+          <a href="{{ url_for('private_collection.chat', car_id=car.id) }}" class="tbl-btn">Chat with Admin</a>
+        </div>
+      </div>
+    </article>
+    {% endfor %}
+  </div>
+  {% else %}
+  <div class="no-results">
+    <h3>No submitted cars yet.</h3>
+    <p>Submit a vehicle and LuxAuto will review it before publishing.</p>
+    <a href="{{ url_for('private_collection.submit_car') }}" class="btn-primary">Submit Your Car</a>
+  </div>
+  {% endif %}
+</div>
+{% endblock %}

@@ -1,0 +1,113 @@
+{% extends 'base.html' %}
+{% block title %}Admin Dashboard — LuxAuto{% endblock %}
+
+{% block content %}
+<div class="admin-page container">
+  <div class="admin-header">
+    <h1>Admin Dashboard</h1>
+    <div style="display:flex;gap:1rem;align-items:center;flex-wrap:wrap;">
+      <a href="{{ url_for('admin.manage_auctions') }}"      class="btn-outline">&#9670; Luxury Auctions</a>
+      <a href="{{ url_for('admin.manage_fast_auctions') }}" class="btn-outline">&#9889; Fast Auctions</a>
+      <a href="{{ url_for('admin.finance') }}"              class="btn-outline">&#9650; Financials</a>
+      <a href="{{ url_for('admin.private_collection_requests') }}" class="btn-outline">Private Requests</a>
+      <a href="{{ url_for('admin.identity_documents') }}" class="btn-outline">Identity Docs</a>
+      <a href="{{ url_for('admin.add_car') }}"              class="btn-primary">+ Add New Listing</a>
+      <a href="{{ url_for('admin.admin_logout') }}"         class="btn-outline">Logout</a>
+    </div>
+  </div>
+
+  <div class="admin-stats">
+    <div class="admin-stat-card">
+      <span class="stat-num">{{ total_cars }}</span>
+      <span class="stat-label">Total Listings</span>
+    </div>
+    <div class="admin-stat-card">
+      <span class="stat-num" style="color:#5dbb7c;">{{ available_cars }}</span>
+      <span class="stat-label">Available</span>
+    </div>
+    <div class="admin-stat-card">
+      <span class="stat-num" style="color:#e87070;">{{ sold_cars }}</span>
+      <span class="stat-label">Sold</span>
+    </div>
+    <div class="admin-stat-card">
+      <span class="stat-num" style="color:#5ba4d4;">{{ active_auctions }}</span>
+      <span class="stat-label">Luxury Auctions Live</span>
+    </div>
+    <div class="admin-stat-card">
+      <span class="stat-num" style="color:#e87070;">{{ active_fast_auctions }}</span>
+      <span class="stat-label">Fast Auctions Live</span>
+    </div>
+    <div class="admin-stat-card">
+      <span class="stat-num" style="color:var(--gold);">{{ total_inquiries }}</span>
+      <span class="stat-label">Inquiries</span>
+    </div>
+    <div class="admin-stat-card">
+      <span class="stat-num" style="color:#5ba4d4;">{{ pending_private }}</span>
+      <span class="stat-label">Private Requests</span>
+    </div>
+    <div class="admin-stat-card">
+      <span class="stat-num" style="color:var(--gold);">{{ pending_identity }}</span>
+      <span class="stat-label">Identity Reviews</span>
+    </div>
+  </div>
+
+  <div class="admin-two-col">
+    <div class="admin-table-box">
+      <div class="admin-table-header">
+        <h2>Recent Listings</h2>
+        <a href="{{ url_for('admin.manage_cars') }}">View All &rarr;</a>
+      </div>
+      <table class="admin-table">
+        <thead><tr><th>Vehicle</th><th>Type</th><th>Price</th><th>Status</th><th>Actions</th></tr></thead>
+        <tbody>
+          {% for car in recent_cars %}
+          <tr>
+            <td>{{ car.year }} {{ car.brand }} {{ car.model }}</td>
+            <td>
+              {% if car.sale_type == 'AUCTION' %}
+                <span style="font-size:0.62rem;background:rgba(41,128,185,0.15);color:#5ba4d4;padding:0.2rem 0.5rem;border-radius:4px;font-weight:600;">AUCTION</span>
+              {% else %}
+                <span style="font-size:0.62rem;background:rgba(201,168,76,0.15);color:var(--gold);padding:0.2rem 0.5rem;border-radius:4px;font-weight:600;">SALE</span>
+              {% endif %}
+            </td>
+            <td>{{ car.formatted_price() }}</td>
+            <td>
+              {% if car.is_sold %}<span class="status-badge sold">Sold</span>
+              {% elif car.is_available %}<span class="status-badge available">Available</span>
+              {% else %}<span class="status-badge">Inactive</span>{% endif %}
+            </td>
+            <td>
+              <a href="{{ url_for('admin.edit_car', car_id=car.id) }}" class="tbl-btn">Edit</a>
+              <form method="POST" action="{{ url_for('admin.delete_car', car_id=car.id) }}"
+                    style="display:inline" onsubmit="return confirm('Delete?')">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+                <button type="submit" class="tbl-btn danger">Del</button>
+              </form>
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+
+    <div class="admin-table-box">
+      <div class="admin-table-header">
+        <h2>Recent Inquiries</h2>
+        <a href="{{ url_for('admin.inquiries') }}">View All &rarr;</a>
+      </div>
+      <table class="admin-table">
+        <thead><tr><th>From</th><th>Car</th><th>Date</th></tr></thead>
+        <tbody>
+          {% for inq in recent_inquiries %}
+          <tr>
+            <td>{{ inq.name }}<br/><small>{{ inq.email }}</small></td>
+            <td>{{ inq.car.brand }} {{ inq.car.model }}</td>
+            <td>{{ inq.created_at.strftime('%b %d') }}</td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </div>
+</div>
+{% endblock %}

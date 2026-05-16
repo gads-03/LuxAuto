@@ -1,0 +1,9 @@
+Flask
+Flask-SQLAlchemy
+Flask-WTF
+Flask-Login
+PyMySQL
+Pillow
+python-dotenv
+requests
+ddgs

@@ -1,0 +1,85 @@
+{% extends 'base.html' %}
+{% block title %}My Account - LuxAuto{% endblock %}
+
+{% block content %}
+<div class="admin-page container account-page">
+  <div class="admin-header">
+    <div>
+      <p class="section-tag">Account Panel</p>
+      <h1>My Account</h1>
+    </div>
+    <div style="display:flex;gap:1rem;flex-wrap:wrap;">
+      <a href="{{ url_for('account.edit_profile') }}" class="btn-outline">Edit Info</a>
+      <a href="{{ url_for('account.change_password') }}" class="btn-outline">Change Password</a>
+      <a href="{{ url_for('account.identity') }}" class="btn-primary">Identity Documents</a>
+    </div>
+  </div>
+
+  <div class="account-grid">
+    <section class="account-panel">
+      <p class="section-tag">Profile</p>
+      <dl class="account-details">
+        <div><dt>Name</dt><dd>{{ current_user.username }}</dd></div>
+        <div><dt>Email</dt><dd>{{ current_user.email }}</dd></div>
+        <div><dt>Phone</dt><dd>{{ current_user.phone or 'Not added' }}</dd></div>
+        <div>
+          <dt>Email Verification</dt>
+          <dd>
+            {% if current_user.email_confirmed %}
+              <span class="status-badge approved">Verified</span>
+            {% else %}
+              <span class="status-badge pending">Pending</span>
+            {% endif %}
+          </dd>
+        </div>
+      </dl>
+    </section>
+
+    <section class="account-panel">
+      <p class="section-tag">Identity</p>
+      {% if identity_document %}
+        <h2>{{ identity_document.label() }}</h2>
+        <p>
+          <span class="status-badge {{ identity_document.status }}">{{ identity_document.status }}</span>
+        </p>
+        {% if identity_document.rejection_reason %}
+          <p class="submission-note">{{ identity_document.rejection_reason }}</p>
+        {% endif %}
+        <div class="identity-preview-row">
+          <a href="{{ url_for('account.identity_document_file', document_id=identity_document.id, side='front') }}" target="_blank">Front</a>
+          <a href="{{ url_for('account.identity_document_file', document_id=identity_document.id, side='back') }}" target="_blank">Back</a>
+        </div>
+      {% else %}
+        <h2>No document submitted</h2>
+        <p class="submission-note">Identity upload is optional, but submitted documents require admin approval.</p>
+      {% endif %}
+    </section>
+  </div>
+
+  <section class="account-panel account-wide">
+    <div class="admin-table-header">
+      <h2>My Private Collection Requests</h2>
+      <a href="{{ url_for('private_collection.submit_car') }}">Submit Car &rarr;</a>
+    </div>
+    {% if private_cars %}
+      <table class="admin-table full-table">
+        <thead>
+          <tr><th>Vehicle</th><th>Type</th><th>Status</th><th>Chat</th></tr>
+        </thead>
+        <tbody>
+          {% for car in private_cars %}
+          <tr>
+            <td>{{ car.year }} {{ car.brand }} {{ car.model }}</td>
+            <td>{{ car.private_listing_mode|listing_mode_label }}</td>
+            <td><span class="status-badge {{ car.approval_status }}">{{ car.approval_status }}</span></td>
+            <td><a href="{{ url_for('private_collection.chat', car_id=car.id) }}" class="tbl-btn">Open Chat</a></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    {% else %}
+      <p class="submission-note">You have not submitted a private collection car yet.</p>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}

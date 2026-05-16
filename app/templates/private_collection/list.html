@@ -1,0 +1,146 @@
+{% extends 'base.html' %}
+{% block title %}Private Collection - LuxAuto{% endblock %}
+
+{% block content %}
+<div class="collection-hero">
+  <div class="container collection-hero-inner">
+    <p class="section-tag">Client-Owned Selection</p>
+    <h1 class="section-title">Private Collection</h1>
+    <p class="collection-copy">Approved vehicles submitted by verified LuxAuto members, reviewed before they appear publicly.</p>
+    <div class="collection-actions">
+      <a href="{{ url_for('private_collection.submit_car') }}" class="btn-primary">Submit Your Car</a>
+      {% if current_user.is_authenticated %}
+      <a href="{{ url_for('private_collection.my_listings') }}" class="btn-outline">My Submissions</a>
+      {% endif %}
+    </div>
+  </div>
+</div>
+
+<div class="inventory-page collection-page">
+  <aside class="filter-sidebar">
+    <div class="filter-header">
+      <h2>Filter</h2>
+      <a href="{{ url_for('private_collection.list_collection') }}" class="clear-filters">Clear All</a>
+    </div>
+    <form method="GET" action="{{ url_for('private_collection.list_collection') }}" class="filter-form">
+      <div class="filter-group">
+        <label>Brand</label>
+        {{ form.brand(placeholder='e.g. Ferrari', class='filter-input') }}
+      </div>
+      <div class="filter-group">
+        <label>Model</label>
+        {{ form.model(placeholder='e.g. 458 Italia', class='filter-input') }}
+      </div>
+      <div class="filter-divider"></div>
+      <div class="filter-group">
+        <label>Price Range</label>
+        <div class="range-inputs">
+          {{ form.price_min(placeholder='Min', class='filter-input half') }}
+          {{ form.price_max(placeholder='Max', class='filter-input half') }}
+        </div>
+      </div>
+      <div class="filter-group">
+        <label>Year Range</label>
+        <div class="range-inputs">
+          {{ form.year_min(placeholder='From', class='filter-input half') }}
+          {{ form.year_max(placeholder='To', class='filter-input half') }}
+        </div>
+      </div>
+      <div class="filter-group">
+        <label>Mileage Range</label>
+        <div class="range-inputs">
+          {{ form.mileage_min(placeholder='Min', class='filter-input half') }}
+          {{ form.mileage_max(placeholder='Max', class='filter-input half') }}
+        </div>
+      </div>
+      <div class="filter-divider"></div>
+      <div class="filter-group">
+        <label>Car Type</label>
+        {{ form.car_type(class='filter-select') }}
+      </div>
+      <div class="filter-group">
+        <label>Transmission</label>
+        {{ form.transmission(class='filter-select') }}
+      </div>
+      <button type="submit" class="btn-primary filter-submit">Apply Filters</button>
+    </form>
+  </aside>
+
+  <section class="inventory-main">
+    <div class="inventory-toolbar">
+      <p class="results-count"><strong>{{ cars.total }}</strong> private vehicle{{ 's' if cars.total != 1 }}</p>
+      <div class="sort-bar">
+        <label>Sort by:</label>
+        <select id="sort-select" class="filter-select">
+          <option value="newest" {% if sort == 'newest' %}selected{% endif %}>Newest</option>
+          <option value="price_asc" {% if sort == 'price_asc' %}selected{% endif %}>Price: Low to High</option>
+          <option value="price_desc" {% if sort == 'price_desc' %}selected{% endif %}>Price: High to Low</option>
+          <option value="year_desc" {% if sort == 'year_desc' %}selected{% endif %}>Newest Year</option>
+          <option value="mileage_asc" {% if sort == 'mileage_asc' %}selected{% endif %}>Lowest Mileage</option>
+        </select>
+      </div>
+    </div>
+
+    {% if cars.items %}
+    <div class="cars-grid">
+      {% for car in cars.items %}
+      {% if car.private_listing_mode == 'LUXURY_AUCTION' and car.auction %}
+        {% set detail_url = url_for('auctions.auction_detail', auction_id=car.auction.id) %}
+      {% elif car.private_listing_mode == 'FAST_AUCTION' and car.fast_auction %}
+        {% set detail_url = url_for('fast_auctions.fast_auction_detail', fa_id=car.fast_auction.id) %}
+      {% else %}
+        {% set detail_url = url_for('private_collection.detail', car_id=car.id) %}
+      {% endif %}
+      <a href="{{ detail_url }}" class="car-card private-card">
+        <div class="car-card-img">
+          {% if car.primary_image() %}
+          <img src="{{ url_for('static', filename='uploads/' + car.primary_image()) }}"
+               alt="{{ car.year }} {{ car.brand }} {{ car.model }}"
+               onerror="this.src='https://via.placeholder.com/400x260/1a1a1a/c9a84c?text=No+Image'"/>
+          {% else %}
+          <div class="no-img-placeholder">No Image</div>
+          {% endif %}
+          <span class="car-badge">{{ car.private_listing_mode|listing_mode_label }}</span>
+        </div>
+        <div class="car-card-body">
+          <div class="car-card-header">
+            <h3>{{ car.brand }} {{ car.model }}</h3>
+            <span class="car-price">{{ car.formatted_price() if car.price else 'Auction' }}</span>
+          </div>
+          <div class="car-card-specs">
+            <span>{{ car.year }}</span>
+            <span>{{ car.formatted_mileage() }}</span>
+            <span>{{ car.transmission }}</span>
+            <span>{{ car.car_type }}</span>
+          </div>
+          <div class="car-card-colors">
+            <span>Ext: {{ car.exterior_color or '-' }}</span>
+            <span>Int: {{ car.interior_color or '-' }}</span>
+          </div>
+          <div class="car-card-footer">
+            <span class="car-link">View Details &rarr;</span>
+          </div>
+        </div>
+      </a>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div class="no-results">
+      <h3>No private collection cars match your search.</h3>
+      <p>Try adjusting your filters or submit your own vehicle for review.</p>
+    </div>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+document.getElementById('sort-select').addEventListener('change', function() {
+  var url = new URL(window.location.href);
+  url.searchParams.set('sort', this.value);
+  url.searchParams.set('page', '1');
+  window.location.href = url.toString();
+});
+</script>
+{% endblock %}

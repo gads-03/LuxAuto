@@ -1,0 +1,125 @@
+{% extends 'base.html' %}
+{% block title %}Private Collection Chat - LuxAuto{% endblock %}
+
+{% block content %}
+<div class="admin-page container private-chat-page">
+  <div class="admin-header">
+    <div>
+      <p class="section-tag">Private Collection Chat</p>
+      <h1>{{ car.year }} {{ car.brand }} {{ car.model }}</h1>
+    </div>
+    <div style="display:flex;gap:1rem;flex-wrap:wrap;">
+      {% if current_user.is_admin %}
+      <a href="{{ url_for('admin.private_collection_requests', status=car.approval_status) }}" class="btn-outline">Back to Requests</a>
+      {% else %}
+      <a href="{{ url_for('private_collection.my_listings') }}" class="btn-outline">My Submissions</a>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="private-chat-layout">
+    <aside class="private-chat-sidebar">
+      <div class="private-chat-car">
+        {% if car.primary_image() %}
+        <img src="{{ url_for('static', filename='uploads/' + car.primary_image()) }}" alt="{{ car.brand }} {{ car.model }}"/>
+        {% endif %}
+        <h2>{{ car.brand }} {{ car.model }}</h2>
+        <p>{{ car.year }} - {{ car.private_listing_mode|listing_mode_label }}</p>
+        <span class="status-badge {{ car.approval_status }}">{{ car.approval_status }}</span>
+      </div>
+
+      {% if current_user.is_admin and car.owner %}
+      <div class="private-chat-owner">
+        <h3>Uploader</h3>
+        <p><strong>ID:</strong> #{{ car.owner.id }}</p>
+        <p><strong>Name:</strong> {{ car.owner.username }}</p>
+        <p><strong>Email:</strong> <a href="mailto:{{ car.owner.email }}">{{ car.owner.email }}</a></p>
+        <p><strong>Phone:</strong> <a href="tel:{{ car.owner.phone }}">{{ car.owner.phone or 'Not provided' }}</a></p>
+      </div>
+      {% endif %}
+    </aside>
+
+    <section class="private-chat-box" data-chat-url="{{ url_for('private_collection.chat_messages', car_id=car.id) }}">
+      <div class="private-chat-stream" id="private-chat-stream"></div>
+      <form class="private-chat-form" id="private-chat-form">
+        <input type="text" id="private-chat-input" class="form-input" placeholder="Write a message..." autocomplete="off"/>
+        <button type="submit" class="btn-primary">Send</button>
+      </form>
+    </section>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+(function() {
+  var box = document.querySelector('.private-chat-box');
+  var stream = document.getElementById('private-chat-stream');
+  var form = document.getElementById('private-chat-form');
+  var input = document.getElementById('private-chat-input');
+  var csrf = document.querySelector('meta[name="csrf-token"]').getAttribute('content');
+  var lastSignature = '';
+
+  function tickMarkup(message) {
+    if (!message.isMine) return '';
+    var cls = message.status === 'read' ? ' read' : '';
+    if (message.status === 'sent') return '<span class="chat-ticks">&#10003;</span>';
+    return '<span class="chat-ticks' + cls + '">&#10003;&#10003;</span>';
+  }
+
+  function render(messages) {
+    var signature = messages.map(function(m) { return m.id + ':' + m.status; }).join('|');
+    if (signature === lastSignature) return;
+    lastSignature = signature;
+    stream.innerHTML = messages.map(function(message) {
+      return [
+        '<div class="private-message ' + (message.isMine ? 'mine' : 'theirs') + '">',
+          '<div class="private-message-bubble">',
+            '<p>' + escapeHtml(message.body) + '</p>',
+            '<span>' + escapeHtml(message.createdAt) + ' ' + tickMarkup(message) + '</span>',
+          '</div>',
+        '</div>'
+      ].join('');
+    }).join('');
+    stream.scrollTop = stream.scrollHeight;
+  }
+
+  function escapeHtml(value) {
+    return String(value || '').replace(/[&<>"']/g, function(ch) {
+      return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[ch];
+    });
+  }
+
+  function loadMessages() {
+    fetch(box.dataset.chatUrl, {credentials: 'same-origin'})
+      .then(function(resp) { return resp.json(); })
+      .then(function(data) {
+        if (data.ok) render(data.messages || []);
+      })
+      .catch(function() {});
+  }
+
+  form.addEventListener('submit', function(event) {
+    event.preventDefault();
+    var text = input.value.trim();
+    if (!text) return;
+    input.value = '';
+    fetch(box.dataset.chatUrl, {
+      method: 'POST',
+      credentials: 'same-origin',
+      headers: {'Content-Type': 'application/json', 'X-CSRFToken': csrf},
+      body: JSON.stringify({message: text})
+    }).then(function(resp) {
+      return resp.json();
+    }).then(function(data) {
+      if (data.ok) loadMessages();
+    }).catch(function() {
+      input.value = text;
+    });
+  });
+
+  loadMessages();
+  setInterval(loadMessages, 1500);
+})();
+</script>
+{% endblock %}

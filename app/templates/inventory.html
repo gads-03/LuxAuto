@@ -1,0 +1,169 @@
+{% extends 'base.html' %}
+{% block title %}Inventory — LuxAuto{% endblock %}
+
+{% block content %}
+<div class="inventory-page">
+
+  <!-- SIDEBAR FILTER -->
+  <aside class="filter-sidebar">
+    <div class="filter-header">
+      <h2>Filter</h2>
+      <a href="{{ url_for('cars.inventory') }}" class="clear-filters">Clear All</a>
+    </div>
+    <form method="GET" action="{{ url_for('cars.inventory') }}" class="filter-form">
+
+      <div class="filter-group">
+        <label>Brand</label>
+        {{ form.brand(placeholder='e.g. BMW', class='filter-input') }}
+      </div>
+      <div class="filter-group">
+        <label>Model</label>
+        {{ form.model(placeholder='e.g. M5', class='filter-input') }}
+      </div>
+
+      <div class="filter-divider"></div>
+
+      <div class="filter-group">
+        <label>Price Range</label>
+        <div class="range-inputs">
+          {{ form.price_min(placeholder='Min', class='filter-input half') }}
+          {{ form.price_max(placeholder='Max', class='filter-input half') }}
+        </div>
+      </div>
+      <div class="filter-group">
+        <label>Year Range</label>
+        <div class="range-inputs">
+          {{ form.year_min(placeholder='From', class='filter-input half') }}
+          {{ form.year_max(placeholder='To', class='filter-input half') }}
+        </div>
+      </div>
+      <div class="filter-group">
+        <label>Mileage Range</label>
+        <div class="range-inputs">
+          {{ form.mileage_min(placeholder='Min', class='filter-input half') }}
+          {{ form.mileage_max(placeholder='Max', class='filter-input half') }}
+        </div>
+      </div>
+
+      <div class="filter-divider"></div>
+
+      <div class="filter-group">
+        <label>Car Type</label>
+        {{ form.car_type(class='filter-select') }}
+      </div>
+      <div class="filter-group">
+        <label>Fuel Type</label>
+        {{ form.fuel_type(class='filter-select') }}
+      </div>
+      <div class="filter-group">
+        <label>Transmission</label>
+        {{ form.transmission(class='filter-select') }}
+      </div>
+      <div class="filter-group">
+        <label>Exterior Color</label>
+        {{ form.exterior_color(class='filter-select') }}
+      </div>
+      <div class="filter-group">
+        <label>Interior Color</label>
+        {{ form.interior_color(class='filter-select') }}
+      </div>
+
+      <button type="submit" class="btn-primary filter-submit">Apply Filters</button>
+    </form>
+  </aside>
+
+  <!-- MAIN CONTENT -->
+  <section class="inventory-main">
+    <div class="inventory-toolbar">
+      <p class="results-count">
+        <strong>{{ cars.total }}</strong> vehicle{{ 's' if cars.total != 1 }} found
+      </p>
+      <div class="sort-bar">
+        <label>Sort by:</label>
+        <select id="sort-select" class="filter-select">
+          <option value="newest"      {% if sort == 'newest' %}selected{% endif %}>Newest</option>
+          <option value="price_asc"   {% if sort == 'price_asc' %}selected{% endif %}>Price: Low to High</option>
+          <option value="price_desc"  {% if sort == 'price_desc' %}selected{% endif %}>Price: High to Low</option>
+          <option value="year_desc"   {% if sort == 'year_desc' %}selected{% endif %}>Newest Year</option>
+          <option value="mileage_asc" {% if sort == 'mileage_asc' %}selected{% endif %}>Lowest Mileage</option>
+        </select>
+      </div>
+    </div>
+
+    {% if cars.items %}
+    <div class="cars-grid">
+      {% for car in cars.items %}
+      <a href="{{ url_for('cars.car_detail', car_id=car.id) }}" class="car-card">
+        <div class="car-card-img">
+          {% if car.primary_image() %}
+          <img src="{{ url_for('static', filename='uploads/' + car.primary_image()) }}"
+               alt="{{ car.year }} {{ car.brand }} {{ car.model }}"
+               onerror="this.src='https://via.placeholder.com/400x260/1a1a1a/c9a84c?text=No+Image'"/>
+          {% else %}
+          <div style="width:100%;height:100%;display:flex;align-items:center;justify-content:center;color:var(--white-muted);font-size:0.8rem;">No Image</div>
+          {% endif %}
+          <span class="car-badge">{{ car.fuel_type }}</span>
+        </div>
+        <div class="car-card-body">
+          <div class="car-card-header">
+            <h3>{{ car.brand }} {{ car.model }}</h3>
+            <span class="car-price">{{ car.formatted_price() }}</span>
+          </div>
+          <div class="car-card-specs">
+            <span>{{ car.year }}</span>
+            <span>{{ car.formatted_mileage() }}</span>
+            <span>{{ car.transmission }}</span>
+            <span>{{ car.car_type }}</span>
+          </div>
+          <div class="car-card-colors">
+            <span>Ext: {{ car.exterior_color or '—' }}</span>
+            <span>Int: {{ car.interior_color or '—' }}</span>
+          </div>
+          <div class="car-card-footer">
+            <span class="car-link">View Details &rarr;</span>
+          </div>
+        </div>
+      </a>
+      {% endfor %}
+    </div>
+
+    {% if cars.pages > 1 %}
+    <div class="pagination">
+      {% if cars.has_prev %}
+        <a href="{{ url_for('cars.inventory', page=cars.prev_num, sort=sort) }}" class="page-btn">&larr;</a>
+      {% endif %}
+      {% for p in cars.iter_pages(left_edge=1, right_edge=1, left_current=2, right_current=2) %}
+        {% if p %}
+          <a href="{{ url_for('cars.inventory', page=p, sort=sort) }}"
+             class="page-btn {% if p == cars.page %}active{% endif %}">{{ p }}</a>
+        {% else %}
+          <span class="page-dots">…</span>
+        {% endif %}
+      {% endfor %}
+      {% if cars.has_next %}
+        <a href="{{ url_for('cars.inventory', page=cars.next_num, sort=sort) }}" class="page-btn">&rarr;</a>
+      {% endif %}
+    </div>
+    {% endif %}
+
+    {% else %}
+    <div class="no-results">
+      <h3>No vehicles match your search.</h3>
+      <p>Try adjusting your filters.</p>
+      <a href="{{ url_for('cars.inventory') }}" class="btn-primary">Clear Filters</a>
+    </div>
+    {% endif %}
+  </section>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+  document.getElementById('sort-select').addEventListener('change', function() {
+    var url = new URL(window.location.href);
+    url.searchParams.set('sort', this.value);
+    url.searchParams.set('page', '1');
+    window.location.href = url.toString();
+  });
+</script>
+{% endblock %}

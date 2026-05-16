@@ -1,0 +1,165 @@
+{% extends 'base.html' %}
+{% block title %}Live Auctions — LuxAuto{% endblock %}
+
+{% block content %}
+<div class="auction-page-hero">
+  <div class="auction-hero-content">
+    <p class="section-tag">Exclusive Bidding</p>
+    <h1 class="auction-hero-title">Live <span>Auctions</span></h1>
+    <p class="auction-hero-sub">Bid on rare and premium vehicles. Every auction is time-limited and verified.</p>
+  </div>
+</div>
+
+<div class="container" style="padding: 3rem 2rem;">
+
+  <!-- ACTIVE AUCTIONS -->
+  {% if active %}
+  <div class="section-header" style="text-align:left; margin-bottom:1.5rem;">
+    <p class="section-tag">Bidding Now Open</p>
+    <h2 class="section-title">Active Auctions <span class="auction-count-badge">{{ active|length }}</span></h2>
+  </div>
+  <div class="auction-grid">
+    {% for auction in active %}
+    {% set car = auction.car %}
+    <a href="{{ url_for('auctions.auction_detail', auction_id=auction.id) }}" class="auction-card active-card">
+      <div class="auction-card-img">
+        {% if car.primary_image() %}
+        <img src="{{ url_for('static', filename='uploads/' + car.primary_image()) }}"
+             alt="{{ car.brand }} {{ car.model }}"
+             onerror="this.src='https://via.placeholder.com/400x260/1a1a1a/c9a84c?text=No+Image'"/>
+        {% else %}
+        <div class="no-img-placeholder">No Image</div>
+        {% endif %}
+        <div class="auction-live-badge">&#9679; LIVE</div>
+      </div>
+      <div class="auction-card-body">
+        <div class="auction-card-top">
+          <h3>{{ car.brand }} {{ car.model }}</h3>
+          <span class="auction-year-tag">{{ car.year }}</span>
+        </div>
+        <div class="auction-bid-row">
+          <div>
+            <p class="auction-label">Current Bid</p>
+            <p class="auction-current-bid">{{ auction.display_bid() }}</p>
+          </div>
+          <div>
+            <p class="auction-label">Starting Bid</p>
+            <p class="auction-starting-bid">{{ auction.currency_symbol() }}{{ '{:,}'.format(auction.starting_bid) }}</p>
+          </div>
+        </div>
+        <div class="auction-meta-row">
+          <span class="auction-bids-count">{{ auction.bid_count() }} bid{{ 's' if auction.bid_count() != 1 }}</span>
+          <span class="auction-ends">Ends: {{ auction.end_time.strftime('%b %d, %H:%M') }}</span>
+        </div>
+        <div class="auction-card-footer">
+          <span class="auction-specs">{{ car.fuel_type }} &middot; {{ car.transmission }} &middot; {{ car.formatted_mileage() }}</span>
+          <span class="car-link">Bid Now &rarr;</span>
+        </div>
+      </div>
+    </a>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  <!-- SCHEDULED AUCTIONS -->
+  {% if scheduled %}
+  <div class="section-header" style="text-align:left; margin: 3rem 0 1.5rem;">
+    <p class="section-tag">Coming Soon</p>
+    <h2 class="section-title">Upcoming Auctions</h2>
+  </div>
+  <div class="auction-grid">
+    {% for auction in scheduled %}
+    {% set car = auction.car %}
+    <a href="{{ url_for('auctions.auction_detail', auction_id=auction.id) }}" class="auction-card scheduled-card">
+      <div class="auction-card-img">
+        {% if car.primary_image() %}
+        <img src="{{ url_for('static', filename='uploads/' + car.primary_image()) }}"
+             alt="{{ car.brand }} {{ car.model }}"
+             onerror="this.src='https://via.placeholder.com/400x260/1a1a1a/c9a84c?text=No+Image'"/>
+        {% else %}
+        <div class="no-img-placeholder">No Image</div>
+        {% endif %}
+        <div class="auction-scheduled-badge">SCHEDULED</div>
+      </div>
+      <div class="auction-card-body">
+        <div class="auction-card-top">
+          <h3>{{ car.brand }} {{ car.model }}</h3>
+          <span class="auction-year-tag">{{ car.year }}</span>
+        </div>
+        <div class="auction-bid-row">
+          <div>
+            <p class="auction-label">Starting Bid</p>
+            <p class="auction-current-bid">{{ auction.currency_symbol() }}{{ '{:,}'.format(auction.starting_bid) }}</p>
+          </div>
+          <div>
+            <p class="auction-label">Starts</p>
+            <p class="auction-starting-bid">{{ auction.start_time.strftime('%b %d, %H:%M') }}</p>
+          </div>
+        </div>
+        <div class="auction-card-footer">
+          <span class="auction-specs">{{ car.fuel_type }} &middot; {{ car.transmission }}</span>
+          <span class="car-link">View Details &rarr;</span>
+        </div>
+      </div>
+    </a>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  <!-- ENDED AUCTIONS -->
+  {% if ended %}
+  <div class="section-header" style="text-align:left; margin: 3rem 0 1.5rem;">
+    <p class="section-tag">Past Events</p>
+    <h2 class="section-title">Ended Auctions</h2>
+  </div>
+  <div class="auction-grid">
+    {% for auction in ended %}
+    {% set car = auction.car %}
+    <a href="{{ url_for('auctions.auction_detail', auction_id=auction.id) }}" class="auction-card ended-card">
+      <div class="auction-card-img">
+        {% if car.primary_image() %}
+        <img src="{{ url_for('static', filename='uploads/' + car.primary_image()) }}"
+             alt="{{ car.brand }} {{ car.model }}"
+             onerror="this.src='https://via.placeholder.com/400x260/1a1a1a/c9a84c?text=No+Image'"/>
+        {% else %}
+        <div class="no-img-placeholder">No Image</div>
+        {% endif %}
+        <div class="auction-ended-badge">
+          {% if auction.status == 'SOLD' %}SOLD{% elif auction.status == 'RESERVE_NOT_MET' %}UNSOLD{% else %}ENDED{% endif %}
+        </div>
+      </div>
+      <div class="auction-card-body">
+        <div class="auction-card-top">
+          <h3>{{ car.brand }} {{ car.model }}</h3>
+          <span class="auction-year-tag">{{ car.year }}</span>
+        </div>
+        <div class="auction-bid-row">
+          <div>
+            <p class="auction-label">Final Bid</p>
+            <p class="auction-current-bid" style="color:var(--white-muted);">{{ auction.display_bid() }}</p>
+          </div>
+          <div>
+            <p class="auction-label">Status</p>
+            <p class="auction-starting-bid">
+              {% if auction.status == 'SOLD' %}<span style="color:#5dbb7c;">Sold</span>
+              {% elif auction.status == 'RESERVE_NOT_MET' %}<span style="color:#e87070;">Reserve Not Met</span>
+              {% else %}Ended{% endif %}
+            </p>
+          </div>
+        </div>
+      </div>
+    </a>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  {% if not active and not scheduled and not ended %}
+  <div class="no-results" style="padding:5rem 0;">
+    <h3>No auctions available yet.</h3>
+    <p>Check back soon for upcoming auction listings.</p>
+    <a href="{{ url_for('cars.inventory') }}" class="btn-primary" style="margin-top:1.5rem;display:inline-block;">Browse Fixed-Price Cars</a>
+  </div>
+  {% endif %}
+
+</div>
+{% endblock %}

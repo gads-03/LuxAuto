@@ -1,0 +1,207 @@
+{% extends 'base.html' %}
+{% block title %}Fast Live Auctions — LuxAuto{% endblock %}
+
+{% block content %}
+<div class="auction-page-hero" style="background:linear-gradient(135deg,#0a0a0a 0%,#1a0a0a 50%,#0a0a0a 100%);">
+  <div class="auction-hero-content" style="position:relative;z-index:1;">
+    <p class="section-tag" style="color:#e87070;">⚡ High Speed Bidding</p>
+    <h1 class="auction-hero-title">Fast <span style="color:#e87070;font-style:italic;">Live</span> Auctions</h1>
+    <p class="auction-hero-sub">Real-time bidding. Countdown resets on every bid. Win before the clock runs out.</p>
+  </div>
+</div>
+
+<div class="container" style="padding:3rem 2rem;">
+
+  {% if active %}
+  <div class="section-header" style="text-align:left;margin-bottom:1.5rem;">
+    <p class="section-tag" style="color:#e87070;">Live Right Now</p>
+    <h2 class="section-title">Active Fast Auctions
+      <span class="auction-count-badge" style="background:#e87070;">{{ active|length }}</span>
+    </h2>
+  </div>
+  <div class="auction-grid">
+    {% for fa in active %}
+    {% set car = fa.car %}
+    <a href="{{ url_for('fast_auctions.fast_auction_detail', fa_id=fa.id) }}" class="auction-card fast-active-card">
+      <div class="auction-card-img">
+        {% if car.primary_image() %}
+        <img src="{{ url_for('static', filename='uploads/' + car.primary_image()) }}"
+             alt="{{ car.brand }} {{ car.model }}"
+             onerror="this.src='https://via.placeholder.com/400x260/1a0a0a/e87070?text=No+Image'"/>
+        {% else %}
+        <div class="no-img-placeholder">No Image</div>
+        {% endif %}
+        <div class="fast-live-badge">⚡ FAST LIVE</div>
+      </div>
+      <div class="auction-card-body">
+        <div class="auction-card-top">
+          <h3>{{ car.brand }} {{ car.model }}</h3>
+          <span class="auction-year-tag">{{ car.year }}</span>
+        </div>
+        <div class="auction-bid-row">
+          <div>
+            <p class="auction-label">Current Bid</p>
+            <p class="auction-current-bid" style="color:#e87070;">{{ fa.display_bid() }}</p>
+          </div>
+          <div>
+            <p class="auction-label">Countdown</p>
+            <p class="auction-starting-bid fast-countdown-mini"
+               data-fa-id="{{ fa.id }}"
+               data-seconds="{{ fa.seconds_remaining()|round(0)|int }}">
+              Loading...
+            </p>
+          </div>
+        </div>
+        <div class="auction-meta-row">
+          <span style="color:#e87070;">{{ fa.bid_count() }} bid{{ 's' if fa.bid_count() != 1 }}</span>
+          <span class="auction-ends">Min increment: {{ fa.currency_symbol() }}{{ '{:,}'.format(fa.minimum_increment) }}</span>
+        </div>
+        <div class="auction-card-footer">
+          <span class="auction-specs">{{ car.fuel_type }} &middot; {{ car.transmission }}</span>
+          <span class="car-link" style="color:#e87070;">Bid Now ⚡</span>
+        </div>
+      </div>
+    </a>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  {% if scheduled %}
+  <div class="section-header" style="text-align:left;margin:3rem 0 1.5rem;">
+    <p class="section-tag">Upcoming</p>
+    <h2 class="section-title">Scheduled Fast Auctions</h2>
+  </div>
+  <div class="auction-grid">
+    {% for fa in scheduled %}
+    {% set car = fa.car %}
+    <a href="{{ url_for('fast_auctions.fast_auction_detail', fa_id=fa.id) }}" class="auction-card scheduled-card">
+      <div class="auction-card-img">
+        {% if car.primary_image() %}
+        <img src="{{ url_for('static', filename='uploads/' + car.primary_image()) }}"
+             alt="{{ car.brand }} {{ car.model }}"
+             onerror="this.src='https://via.placeholder.com/400x260/1a1a1a/c9a84c?text=No+Image'"/>
+        {% else %}
+        <div class="no-img-placeholder">No Image</div>
+        {% endif %}
+        <div class="auction-scheduled-badge">SCHEDULED</div>
+      </div>
+      <div class="auction-card-body">
+        <div class="auction-card-top">
+          <h3>{{ car.brand }} {{ car.model }}</h3>
+          <span class="auction-year-tag">{{ car.year }}</span>
+        </div>
+        <div class="auction-bid-row">
+          <div>
+            <p class="auction-label">Starting Bid</p>
+            <p class="auction-current-bid">{{ fa.currency_symbol() }}{{ '{:,}'.format(fa.starting_bid) }}</p>
+          </div>
+          <div>
+            <p class="auction-label">Starts</p>
+            <p class="auction-starting-bid">{{ fa.start_time.strftime('%b %d, %H:%M') }}</p>
+          </div>
+        </div>
+        <div class="auction-card-footer">
+          <span class="auction-specs">Bid countdown: {{ fa.bid_countdown }}s</span>
+          <span class="car-link">View &rarr;</span>
+        </div>
+      </div>
+    </a>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  {% if ended %}
+  <div class="section-header" style="text-align:left;margin:3rem 0 1.5rem;">
+    <p class="section-tag">Past Results</p>
+    <h2 class="section-title">Ended Fast Auctions</h2>
+  </div>
+  <div class="auction-grid">
+    {% for fa in ended %}
+    {% set car = fa.car %}
+    <a href="{{ url_for('fast_auctions.fast_auction_detail', fa_id=fa.id) }}" class="auction-card ended-card">
+      <div class="auction-card-img">
+        {% if car.primary_image() %}
+        <img src="{{ url_for('static', filename='uploads/' + car.primary_image()) }}"
+             alt="{{ car.brand }} {{ car.model }}"
+             onerror="this.src='https://via.placeholder.com/400x260/1a1a1a/888?text=Ended'"/>
+        {% else %}
+        <div class="no-img-placeholder">No Image</div>
+        {% endif %}
+        <div class="auction-ended-badge">
+          {% if fa.status == 'SOLD' %}SOLD{% elif fa.status == 'RESERVE_NOT_MET' %}UNSOLD{% else %}ENDED{% endif %}
+        </div>
+      </div>
+      <div class="auction-card-body">
+        <div class="auction-card-top">
+          <h3>{{ car.brand }} {{ car.model }}</h3>
+          <span class="auction-year-tag">{{ car.year }}</span>
+        </div>
+        <div class="auction-bid-row">
+          <div>
+            <p class="auction-label">Final Bid</p>
+            <p class="auction-current-bid" style="color:var(--white-muted);">{{ fa.display_bid() }}</p>
+          </div>
+          <div>
+            <p class="auction-label">Result</p>
+            <p class="auction-starting-bid">
+              {% if fa.status == 'SOLD' %}<span style="color:#5dbb7c;">Sold</span>
+              {% elif fa.status == 'RESERVE_NOT_MET' %}<span style="color:#e87070;">Not Met</span>
+              {% else %}Ended{% endif %}
+            </p>
+          </div>
+        </div>
+        <div class="auction-meta-row">
+          <span>{{ fa.bid_count() }} total bids</span>
+        </div>
+      </div>
+    </a>
+    {% endfor %}
+  </div>
+  {% endif %}
+
+  {% if not active and not scheduled and not ended %}
+  <div class="no-results" style="padding:5rem 0;">
+    <h3>No fast auctions yet.</h3>
+    <p>Check back soon.</p>
+  </div>
+  {% endif %}
+
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+// Mini countdown tickers on the list page
+function formatDuration(seconds) {
+  seconds = Math.max(0, Math.ceil(seconds));
+  var days = Math.floor(seconds / 86400);
+  var hours = Math.floor((seconds % 86400) / 3600);
+  var minutes = Math.floor((seconds % 3600) / 60);
+  var secs = seconds % 60;
+  var parts = [];
+  if (days) parts.push(days + 'd');
+  if (hours || days) parts.push(hours + 'h');
+  if (minutes || hours || days) parts.push(minutes + 'm');
+  parts.push(secs + 's');
+  return parts.join(' ');
+}
+
+document.querySelectorAll('.fast-countdown-mini').forEach(function(el) {
+  var secs = parseFloat(el.dataset.seconds);
+  var faId = el.dataset.faId;
+  function tick() {
+    if (secs <= 0) {
+      el.textContent = 'Ended';
+      el.style.color = 'var(--white-muted)';
+      return;
+    }
+    secs -= 1;
+    el.textContent = formatDuration(secs);
+    el.style.color = secs <= 10 ? '#e87070' : 'var(--white-dim)';
+    setTimeout(tick, 1000);
+  }
+  el.textContent = formatDuration(secs);
+  setTimeout(tick, 1000);
+});
+</script>
+{% endblock %}

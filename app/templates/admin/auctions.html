@@ -1,0 +1,84 @@
+{% extends 'base.html' %}
+{% block title %}Manage Auctions — Admin{% endblock %}
+
+{% block content %}
+<div class="admin-page container">
+  <div class="admin-header">
+    <h1>Manage Auctions</h1>
+    <div style="display:flex;gap:1rem;">
+      <a href="{{ url_for('admin.manage_cars') }}" class="btn-outline">← All Listings</a>
+    </div>
+  </div>
+
+  {% if auctions %}
+  <table class="admin-table full-table">
+    <thead>
+      <tr>
+        <th>Vehicle</th>
+        <th>Starting Bid</th>
+        <th>Current Bid</th>
+        <th>Bids</th>
+        <th>Start</th>
+        <th>End</th>
+        <th>Status</th>
+        <th>Actions</th>
+      </tr>
+    </thead>
+    <tbody>
+      {% for auction in auctions %}
+      {% set car = auction.car %}
+      <tr>
+        <td>
+          <strong>{{ car.year }} {{ car.brand }} {{ car.model }}</strong><br/>
+          <small style="color:var(--white-muted);">{{ car.car_type }}</small>
+        </td>
+        <td>{{ auction.currency_symbol() }}{{ '{:,}'.format(auction.starting_bid) }}</td>
+        <td>
+          {% if auction.current_highest_bid %}
+            <strong style="color:var(--gold);">{{ auction.display_bid() }}</strong>
+          {% else %}
+            <span style="color:var(--white-muted);">No bids yet</span>
+          {% endif %}
+        </td>
+        <td>{{ auction.bid_count() }}</td>
+        <td style="font-size:0.8rem;">{{ auction.start_time.strftime('%b %d, %H:%M') }}</td>
+        <td style="font-size:0.8rem;">{{ auction.end_time.strftime('%b %d, %H:%M') }}</td>
+        <td>
+          {% if auction.status == 'ACTIVE' %}
+            <span class="status-badge available">ACTIVE</span>
+          {% elif auction.status == 'SCHEDULED' %}
+            <span class="status-badge" style="background:rgba(41,128,185,0.15);color:#5ba4d4;">SCHEDULED</span>
+          {% elif auction.status == 'SOLD' %}
+            <span class="status-badge sold">SOLD</span>
+          {% elif auction.status == 'RESERVE_NOT_MET' %}
+            <span class="status-badge" style="background:rgba(192,57,43,0.15);color:#e87070;">UNSOLD</span>
+          {% elif auction.status == 'CANCELLED' %}
+            <span class="status-badge" style="background:rgba(100,100,100,0.15);color:var(--white-muted);">CANCELLED</span>
+          {% else %}
+            <span class="status-badge" style="background:rgba(100,100,100,0.15);color:var(--white-muted);">ENDED</span>
+          {% endif %}
+        </td>
+        <td>
+          <a href="{{ url_for('auctions.auction_detail', auction_id=auction.id) }}"
+             class="tbl-btn" target="_blank">Public</a>
+          <a href="{{ url_for('admin.view_auction', auction_id=auction.id) }}"
+             class="tbl-btn">Manage</a>
+          {% if auction.status in ['SCHEDULED'] %}
+          <a href="{{ url_for('admin.setup_auction', car_id=car.id) }}"
+             class="tbl-btn">Edit</a>
+          {% endif %}
+        </td>
+      </tr>
+      {% endfor %}
+    </tbody>
+  </table>
+  {% else %}
+  <div class="no-results" style="padding:4rem 0;">
+    <h3>No auctions created yet.</h3>
+    <p>Add a car with listing type "Auction" to create one.</p>
+    <a href="{{ url_for('admin.add_car') }}" class="btn-primary" style="margin-top:1.5rem;display:inline-block;">+ Add Auction Listing</a>
+  </div>
+  {% endif %}
+
+</div>
+{% endblock %}

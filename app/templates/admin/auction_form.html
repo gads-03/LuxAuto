@@ -1,0 +1,100 @@
+{% extends 'base.html' %}
+{% block title %}Auction Setup — {{ car.brand }} {{ car.model }}{% endblock %}
+
+{% block content %}
+<div class="admin-page container">
+  <div class="admin-header">
+    <h1>{% if auction %}Edit{% else %}Setup{% endif %} Auction</h1>
+    <a href="{{ url_for('admin.manage_auctions') }}" class="btn-outline">← Back</a>
+  </div>
+
+  <!-- Car Summary -->
+  <div class="auction-car-summary">
+    {% if car.primary_image() %}
+    <img src="{{ url_for('static', filename='uploads/' + car.primary_image()) }}" alt="{{ car.brand }}"/>
+    {% endif %}
+    <div>
+      <p class="detail-brand">{{ car.brand }}</p>
+      <h2>{{ car.model }}</h2>
+      <p style="color:var(--white-muted);font-size:0.85rem;">{{ car.year }} &middot; {{ car.car_type }} &middot; {{ car.formatted_mileage() }} &middot; {{ car.fuel_type }}</p>
+      <p style="color:var(--gold);font-size:0.75rem;margin-top:0.5rem;">Currency: {{ car.currency }}</p>
+    </div>
+  </div>
+
+  <form method="POST" class="car-form">
+    {{ form.hidden_tag() }}
+    <div class="form-sections">
+      <div class="form-section">
+        <h2>Auction Configuration</h2>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Starting Bid ({{ car.currency }}) *</label>
+            <div class="price-input-wrap">
+              <span class="currency-symbol">{{ car.currency_symbol() }}</span>
+              <input type="text" id="start-bid-display" class="form-input price-with-symbol"
+                     placeholder="e.g. 50,000" autocomplete="off"
+                     value="{% if auction %}{{ auction.starting_bid }}{% endif %}"/>
+              {{ form.starting_bid(id='start-bid-hidden', type='hidden') }}
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Reserve Price ({{ car.currency }}) *</label>
+            <div class="price-input-wrap">
+              <span class="currency-symbol">{{ car.currency_symbol() }}</span>
+              <input type="text" id="reserve-display" class="form-input price-with-symbol"
+                     placeholder="e.g. 65,000" autocomplete="off"
+                     value="{% if auction %}{{ auction.reserve_price }}{% endif %}"/>
+              {{ form.reserve_price(id='reserve-hidden', type='hidden') }}
+            </div>
+            <small style="color:var(--white-muted);font-size:0.72rem;margin-top:0.3rem;display:block;">
+              Minimum price to consider the auction successful. Not shown to bidders.
+            </small>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Minimum Increment ({{ car.currency }}) *</label>
+            <div class="price-input-wrap">
+              <span class="currency-symbol">{{ car.currency_symbol() }}</span>
+              <input type="text" id="increment-display" class="form-input price-with-symbol"
+                     placeholder="e.g. 500" autocomplete="off"
+                     value="{% if auction %}{{ auction.minimum_increment }}{% else %}500{% endif %}"/>
+              {{ form.minimum_increment(id='increment-hidden', type='hidden') }}
+            </div>
+          </div>
+        </div>
+        <div class="form-row" style="margin-top:1rem;">
+          <div class="form-group">
+            <label class="form-label">Auction Start Date & Time *</label>
+            {{ form.start_time(class='form-input') }}
+          </div>
+          <div class="form-group">
+            <label class="form-label">Auction End Date & Time *</label>
+            {{ form.end_time(class='form-input') }}
+          </div>
+        </div>
+      </div>
+    </div>
+    <div class="form-save-bar">
+      {{ form.submit(class='btn-primary btn-save-large') }}
+      <a href="{{ url_for('admin.manage_auctions') }}" class="btn-outline">Cancel</a>
+    </div>
+  </form>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+function setupComma(dispId, hidId) {
+  var d = document.getElementById(dispId);
+  var h = document.getElementById(hidId);
+  if (d.value) { h.value = d.value.replace(/[^0-9]/g,''); d.value = parseInt(d.value)||'' ? parseInt(d.value).toLocaleString('en-US') : ''; }
+  d.addEventListener('input', function() {
+    var raw = this.value.replace(/[^0-9]/g,'');
+    this.value = raw ? parseInt(raw).toLocaleString('en-US') : '';
+    h.value = raw;
+  });
+}
+setupComma('start-bid-display',  'start-bid-hidden');
+setupComma('reserve-display',    'reserve-hidden');
+setupComma('increment-display',  'increment-hidden');
+</script>
+{% endblock %}

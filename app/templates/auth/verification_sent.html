@@ -1,0 +1,30 @@
+{% extends 'base.html' %}
+{% block title %}Verify Email - LuxAuto{% endblock %}
+
+{% block content %}
+<div class="auth-page">
+  <div class="auth-card">
+    <div class="auth-logo">LUX<span>AUTO</span></div>
+    <h1>Check Your Email</h1>
+    <p>
+      We sent a verification link{% if email %} to <strong>{{ email }}</strong>{% endif %}.
+      Open that email and click the verification button to activate your account.
+    </p>
+
+    <form method="POST" action="{{ url_for('auth.resend_verification') }}" style="margin-top:1.5rem;">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}"/>
+      {% if email %}
+      <input type="hidden" name="email" value="{{ email }}"/>
+      {% else %}
+      <div class="form-group">
+        <label class="form-label">Email Address</label>
+        <input class="form-input" type="email" name="email" placeholder="your@email.com" required/>
+      </div>
+      {% endif %}
+      <button type="submit" class="btn-outline full-width">Resend Verification Email</button>
+    </form>
+
+    <p class="auth-switch">Already verified? <a href="{{ url_for('auth.login') }}">Login here</a></p>
+  </div>
+</div>
+{% endblock %}

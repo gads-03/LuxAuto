@@ -1,0 +1,44 @@
+{% extends 'base.html' %}
+{% block title %}Login — LuxAuto{% endblock %}
+
+{% block content %}
+<div class="auth-page">
+  <div class="auth-card">
+
+    <div class="auth-logo">LUX<span>AUTO</span></div>
+    <h1>Welcome Back</h1>
+    <p>Sign in to your account to continue</p>
+
+    <form method="POST" action="{{ url_for('auth.login') }}">
+      {{ form.hidden_tag() }}
+
+      <div class="form-group">
+        <label class="form-label">Email Address</label>
+        {{ form.email(placeholder='your@email.com', class='form-input') }}
+        {% if form.email.errors %}
+          <span class="field-error">{{ form.email.errors[0] }}</span>
+        {% endif %}
+      </div>
+
+      <div class="form-group">
+        <label class="form-label">Password</label>
+        {{ form.password(placeholder='••••••••', class='form-input') }}
+        {% if form.password.errors %}
+          <span class="field-error">{{ form.password.errors[0] }}</span>
+        {% endif %}
+      </div>
+
+      {{ form.submit(class='btn-primary full-width') }}
+    </form>
+
+    <p class="auth-switch">Don't have an account? <a href="{{ url_for('auth.register') }}">Register here</a></p>
+
+    {% if current_user.is_authenticated and current_user.is_admin %}
+    <div class="auth-admin-link">
+      <a href="{{ url_for('admin.dashboard') }}" class="btn-outline full-width" style="margin-top:0.8rem;text-align:center;display:block;">Go to Admin Panel →</a>
+    </div>
+    {% endif %}
+
+  </div>
+</div>
+{% endblock %}

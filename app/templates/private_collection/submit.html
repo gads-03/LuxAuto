@@ -1,0 +1,291 @@
+{% extends 'base.html' %}
+{% block title %}Submit Your Car - LuxAuto{% endblock %}
+
+{% block content %}
+<div class="admin-page container collection-submit-page">
+  <div class="admin-header">
+    <div>
+      <p class="section-tag">Private Collection</p>
+      <h1>Submit Your Car</h1>
+    </div>
+    <a href="{{ url_for('private_collection.my_listings') }}" class="btn-outline">My Submissions</a>
+  </div>
+
+  <form method="POST" enctype="multipart/form-data" class="car-form private-submit-form" id="private-submit-form">
+    {{ form.hidden_tag() }}
+    <div style="display:none;">{{ form.sale_type(id='sale-type-select') }}</div>
+
+    <div class="form-sections">
+      <div class="form-section collection-note-card">
+        <h2>Listing Choice</h2>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">How do you want to list it?</label>
+            {{ form.private_listing_mode(class='form-input', id='private-mode-select') }}
+          </div>
+          <div class="form-group">
+            <label class="form-label">Currency</label>
+            {{ form.currency(class='form-input') }}
+          </div>
+          <div class="form-group" id="private-price-wrap">
+            <label class="form-label">Asking Price</label>
+            {{ form.price(class='form-input', placeholder='e.g. 250000') }}
+          </div>
+          <div class="form-group">
+            <label class="form-label">MSRP</label>
+            {{ form.msrp(class='form-input', placeholder='optional') }}
+          </div>
+        </div>
+        <p class="section-note">LuxAuto reviews every submission before publishing. If the vehicle sells, LuxAuto records a 5% commission.</p>
+      </div>
+
+      <div class="form-section">
+        <h2>Vehicle Identity</h2>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Brand *</label>
+            {{ form.brand(class='form-input', placeholder='e.g. Ferrari') }}
+          </div>
+          <div class="form-group">
+            <label class="form-label">Model *</label>
+            {{ form.model(class='form-input', placeholder='e.g. 812 Superfast') }}
+          </div>
+          <div class="form-group">
+            <label class="form-label">Year *</label>
+            {{ form.year(class='form-input', placeholder='e.g. 2021') }}
+          </div>
+          <div class="form-group">
+            <label class="form-label">Car Type *</label>
+            {{ form.car_type(class='form-input') }}
+          </div>
+        </div>
+      </div>
+
+      <div class="form-section">
+        <h2>Main Thumbnail</h2>
+        <div class="thumbnail-panel">
+          <div class="thumbnail-preview-box">
+            <img id="thumbnail-preview" alt="Thumbnail preview" style="display:none;"/>
+            <span id="thumbnail-empty">Upload thumbnail</span>
+          </div>
+          {{ form.thumbnail(class='form-input thumbnail-input', id='thumbnail-upload', accept='image/*') }}
+          <small class="section-note">This image becomes the main public card image after approval.</small>
+        </div>
+      </div>
+
+      <div class="form-section">
+        <h2>Core Specifications</h2>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Mileage *</label>
+            <div class="mileage-wrap">
+              {{ form.mileage(class='form-input mileage-input', placeholder='e.g. 12000') }}
+              {{ form.mileage_unit(class='form-input mileage-unit-select') }}
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Fuel Type *</label>
+            {{ form.fuel_type(class='form-input') }}
+          </div>
+          <div class="form-group">
+            <label class="form-label">Transmission *</label>
+            {{ form.transmission(class='form-input') }}
+          </div>
+          <div class="form-group">
+            <label class="form-label">Drive Type</label>
+            {{ form.drive_type(class='form-input') }}
+          </div>
+        </div>
+      </div>
+
+      <div class="form-section">
+        <h2>Engine & Performance</h2>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Engine Type</label>
+            {{ form.engine_type(class='form-input', placeholder='e.g. Naturally aspirated V12') }}
+          </div>
+          <div class="form-group">
+            <label class="form-label">Engine Layout</label>
+            {{ form.engine_layout(class='form-input') }}
+          </div>
+          <div class="form-group">
+            <label class="form-label">Displacement</label>
+            {{ form.engine_displacement(class='form-input', placeholder='e.g. 6.5L') }}
+          </div>
+          <div class="form-group">
+            <label class="form-label">Cylinders</label>
+            {{ form.cylinders(class='form-input', placeholder='e.g. 12') }}
+          </div>
+        </div>
+        <div class="form-row" style="margin-top:1rem;">
+          <div class="form-group">
+            <label class="form-label">Horsepower</label>
+            {{ form.horsepower(class='form-input', placeholder='e.g. 789') }}
+          </div>
+          <div class="form-group">
+            <label class="form-label">Torque</label>
+            <div class="mileage-wrap">
+              {{ form.torque(class='form-input mileage-input', placeholder='e.g. 530') }}
+              {{ form.torque_unit(class='form-input mileage-unit-select') }}
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Top Speed</label>
+            {{ form.top_speed(class='form-input', placeholder='e.g. 211 mph') }}
+          </div>
+          <div class="form-group">
+            <label class="form-label">0-100 km/h</label>
+            {{ form.acceleration_0_100(class='form-input', placeholder='e.g. 2.9 s') }}
+          </div>
+        </div>
+        <div class="form-row" style="margin-top:1rem;">
+          <div class="form-group">
+            <label class="form-label">Total Units Made</label>
+            {{ form.production_units(class='form-input', placeholder='e.g. 499 or N/A') }}
+          </div>
+        </div>
+      </div>
+
+      <div class="form-section">
+        <h2>Exterior & Interior</h2>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">Generic Exterior Color</label>
+            {{ form.exterior_color(class='form-input', id='ext-color-select') }}
+            <div id="ext-color-custom-wrap" style="display:none;margin-top:0.5rem;">
+              {{ form.exterior_color_custom(class='form-input', placeholder='Type exterior color...') }}
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Factory Exterior Color</label>
+            {{ form.factory_exterior_color(class='form-input', placeholder='e.g. Rosso Corsa') }}
+          </div>
+          <div class="form-group">
+            <label class="form-label">Carbon Fiber</label>
+            {{ form.carbon_fiber_exposure(class='form-input') }}
+          </div>
+        </div>
+        <div class="form-row" style="margin-top:1rem;">
+          <div class="form-group">
+            <label class="form-label">Interior Material</label>
+            {{ form.interior_material(class='form-input') }}
+          </div>
+          <div class="form-group">
+            <label class="form-label">Seats</label>
+            {{ form.seat_type(class='form-input') }}
+          </div>
+          <div class="form-group">
+            <label class="form-label">Interior Color 1</label>
+            {{ form.interior_color(class='form-input', id='int-color-select') }}
+            <div id="int-color-custom-wrap" style="display:none;margin-top:0.5rem;">
+              {{ form.interior_color_custom(class='form-input', placeholder='Type interior color...') }}
+            </div>
+          </div>
+          <div class="form-group">
+            <label class="form-label">Interior Color 2</label>
+            {{ form.interior_color_2(class='form-input') }}
+          </div>
+        </div>
+        <div class="form-row" style="margin-top:1rem;">
+          <div class="form-group">
+            <label class="form-label">Stitching Color</label>
+            {{ form.stitching_color(class='form-input') }}
+          </div>
+          <div class="form-group">
+            <label class="form-label">Seat Belt Color</label>
+            {{ form.seat_belt_color(class='form-input') }}
+          </div>
+        </div>
+      </div>
+
+      <div class="form-section">
+        <h2>Identifiers</h2>
+        <div class="form-row">
+          <div class="form-group">
+            <label class="form-label">VIN</label>
+            {{ form.vin(class='form-input', maxlength=17, placeholder='optional') }}
+          </div>
+          <div class="form-group">
+            <label class="form-label">Chassis Number</label>
+            {{ form.chassis_number(class='form-input', placeholder='optional') }}
+          </div>
+          <div class="form-group">
+            <label class="form-label">Engine Number</label>
+            {{ form.engine_number(class='form-input', placeholder='optional') }}
+          </div>
+        </div>
+      </div>
+
+      <div class="form-section">
+        <h2>Description</h2>
+        {{ form.description(class='form-input form-textarea', rows=5, placeholder='Condition, options, ownership notes, service history...') }}
+      </div>
+
+      <div class="form-section">
+        <h2>Supporting Images</h2>
+        <div class="gallery-upload-grid">
+          <div class="image-upload-panel">
+            <label class="form-label">Exterior Images</label>
+            {{ form.exterior_images(class='form-input gallery-upload', accept='image/*') }}
+          </div>
+          <div class="image-upload-panel">
+            <label class="form-label">Interior Images</label>
+            {{ form.interior_images(class='form-input gallery-upload', accept='image/*') }}
+          </div>
+          <div class="image-upload-panel">
+            <label class="form-label">Engine Images</label>
+            {{ form.engine_images(class='form-input gallery-upload', accept='image/*') }}
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <div class="form-save-bar">
+      <button type="submit" class="btn-primary btn-save-large">Submit for Review</button>
+      <a href="{{ url_for('private_collection.list_collection') }}" class="btn-outline">Cancel</a>
+    </div>
+  </form>
+</div>
+{% endblock %}
+
+{% block extra_js %}
+<script>
+var modeSelect = document.getElementById('private-mode-select');
+var saleTypeSelect = document.getElementById('sale-type-select');
+var priceWrap = document.getElementById('private-price-wrap');
+function syncPrivateMode() {
+  var fixed = modeSelect.value === 'FIXED';
+  saleTypeSelect.value = fixed ? 'SALE' : 'AUCTION';
+  priceWrap.style.display = fixed ? 'block' : 'none';
+}
+modeSelect.addEventListener('change', syncPrivateMode);
+syncPrivateMode();
+
+function toggleCustom(selectId, wrapId) {
+  var select = document.getElementById(selectId);
+  var wrap = document.getElementById(wrapId);
+  if (!select || !wrap) return;
+  function update() { wrap.style.display = select.value === 'Other' ? 'block' : 'none'; }
+  select.addEventListener('change', update);
+  update();
+}
+toggleCustom('ext-color-select', 'ext-color-custom-wrap');
+toggleCustom('int-color-select', 'int-color-custom-wrap');
+
+var thumbnailInput = document.getElementById('thumbnail-upload');
+var thumbnailPreview = document.getElementById('thumbnail-preview');
+var thumbnailEmpty = document.getElementById('thumbnail-empty');
+thumbnailInput.addEventListener('change', function() {
+  var file = this.files && this.files[0];
+  if (!file || !file.type.startsWith('image/')) return;
+  var reader = new FileReader();
+  reader.onload = function(e) {
+    thumbnailPreview.src = e.target.result;
+    thumbnailPreview.style.display = 'block';
+    thumbnailEmpty.style.display = 'none';
+  };
+  reader.readAsDataURL(file);
+});
+</script>
+{% endblock %}
